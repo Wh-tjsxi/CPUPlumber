@@ -1,10 +1,14 @@
 # fitqueue
 
-Put `fitqueue run --` in front of a heavy command. It waits until your machine
-has measured room for it, then runs it and returns its exit code.
+fitqueue is a command-line job queue for one computer. It stops parallel builds,
+test suites and AI coding agents from overloading the machine.
 
-Any number of terminals, scripts and coding agents can do this at once. They
-share one queue, with no daemon to look after. macOS and Linux.
+Put `fitqueue run --` in front of a heavy command. It waits until there is
+measured room (idle CPU, free memory, no swapping), then runs the command and
+returns its exit code. Any number of terminals, scripts and agents share one
+queue. No daemon. macOS and Linux.
+
+Early version (0.1): tested on macOS and Linux, not yet proven by wide use.
 
 ## Install
 
@@ -13,6 +17,30 @@ Needs Python 3.11 or newer and nothing else.
 ```sh
 pipx install git+https://github.com/Wh-tjsxi/fitqueue
 ```
+
+## When to use it
+
+- Several coding agents (Claude Code, Codex, Cursor and others) or git worktrees
+  run builds and tests on one laptop, workstation or server.
+- Your machine runs out of memory or swaps when heavy commands overlap.
+- One at a time is too slow, and a fixed number of slots is wrong because the
+  jobs differ in size.
+- Some jobs share one thing, such as a phone, a port or a licence.
+
+## When to use something else
+
+- You want agents to call a tool over MCP, or get a task handle back while a long
+  job runs: [Agent Task Queue](https://github.com/block/agent-task-queue).
+- You want logs, retries or jobs that depend on each other:
+  [qex](https://github.com/stephenc/qex) or
+  [pueue](https://github.com/Nukesor/pueue).
+- You have several machines: [Slurm](https://slurm.schedmd.com/). fitqueue runs
+  jobs only on the computer it is started on.
+- You need a hard memory or CPU cap, or a sandbox: containers or cgroups.
+- You use Windows. It is not supported.
+- Your commands are short and light. Run them directly.
+
+[Other tools](#other-tools) compares them.
 
 ## 60 seconds
 
@@ -29,6 +57,24 @@ fitqueue history       # past jobs with wait, duration, peak memory and CPU
 
 The first run of a command reserves 2 GB and 1 core. fitqueue measures it, and
 later runs of the same command reserve what it really used plus a margin.
+
+## For coding agents
+
+Paste this into your project's `AGENTS.md`, `CLAUDE.md` or rules file:
+
+```md
+Run heavy commands (builds, full test suites, type checks) through the queue:
+`fitqueue run -- <command>`
+Run quick commands directly. The exit code is the command's own. The command may
+wait before it starts, so run it in the background or with a long time limit.
+If it waits, read the reason with `fitqueue status`. Do not go around the queue.
+```
+
+- **Waiting counts towards the agent's own time limit.** If the agent's tool ends
+  `fitqueue` while it waits, the job loses its place.
+- **Sandboxes:** the agent must be able to write to `~/.local/state/fitqueue`.
+- **It is voluntary.** A command started without `fitqueue` is not held back. Its
+  load still shows in the readings, so queued jobs wait for it.
 
 ## How it decides
 
@@ -121,6 +167,7 @@ on 13 December 2026; none of them was run for this comparison.
 | Tool | What it does | Use it instead when |
 | --- | --- | --- |
 | [qex](https://github.com/stephenc/qex) | Queue for one machine with CPU and memory budgets, learned memory claims, priorities, locks, counted pools, time limits, retries and pipelines | You want background jobs with logs, retries, dependencies, GPUs or a single binary |
+| [Agent Task Queue](https://github.com/block/agent-task-queue) | MCP server and command line; first in, first out, with a set number of jobs per named queue | Your agents use MCP, or a set number of jobs at once is enough |
 | [pueue](https://github.com/Nukesor/pueue) | Daemon with groups, a parallel limit per group, dependencies and kept logs | You want to manage long-running tasks by hand |
 | [task-spooler](https://github.com/justanhduc/task-spooler) | Slots, dependencies and free-GPU allocation | You queue GPU jobs |
 | [nq](https://github.com/leahneukirchen/nq) | Runs jobs one after another, no daemon | One at a time is enough |
@@ -148,8 +195,8 @@ nobody ahead (by default qex lets two jobs pass).
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- Linux support is written and unit tested with sample files, but has not been
-  run on Linux yet.
+- It is young. The tests pass on macOS and Linux, but it has mostly run small
+  jobs so far, and no speed comparison has been measured.
 
 Planned: running jobs on other machines over ssh. It was left out to keep the
 first version small.
