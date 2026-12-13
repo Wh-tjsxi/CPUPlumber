@@ -1,0 +1,249 @@
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sqlite3
+import sys
+import time
+from dataclasses import asdict
+
+from fitqueue import __version__
+from fitqueue.config import Config, ConfigError, config_path, load, state_dir
+from fitqueue.machine import UnsupportedSystem
+from fitqueue.planner import smoothed
+from fitqueue.runner import QUEUE_ERROR_CODE, Order, run
+from fitqueue.scheduler import FIRST_SAMPLE_S, ConfigFile, advance, ask_for_plan
+from fitqueue.store import LIVE_STATES, Row, Store, StoreError
+
+MEMORY_UNITS = {"": 1, "M": 1, "MB": 1, "G": 1024, "GB": 1024}
+TIME_UNITS = {"": 1, "S": 1, "M": 60, "H": 3600}
+SHOWN = (
+    "id", "label", "state", "priority", "reason", "queued_at", "started_at", "ended_at",
+    "expected_start_at", "reserved_mb", "reserved_cpu", "used_mb", "used_cpu", "peak_mb",
+    "average_cpu", "duration_s", "exit_code",
+)
+
+
+def main(arguments: list[str] | None = None) -> int:
+    options = _parser().parse_args(arguments)
+    try:
+        return options.action(options)
+    except (ConfigError, StoreError, UnsupportedSystem, OSError, sqlite3.Error) as error:
+        print(f"fitqueue: {error}", file=sys.stderr)
+        return QUEUE_ERROR_CODE
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="fitqueue", description="Start each command when the machine has measured room for it."
+    )
+    parser.add_argument("--version", action="version", version=f"fitqueue {__version__}")
+    actions = parser.add_subparsers(required=True, metavar="action")
+
+    running = actions.add_parser(
+        "run",
+        help="wait for room, run a command, return its exit code",
+        usage="fitqueue run [options] -- command [arguments]",
+    )
+    running.add_argument("--label", help="name shown in status and matched by config rules")
+    running.add_argument("--priority", type=_priority, help="0 (first) to 9 (last)")
+    running.add_argument("--memory", type=_memory_mb, metavar="SIZE", help="for example 500M or 4G")
+    running.add_argument("--cpu", type=_amount, metavar="CORES", help="for example 2 or 0.5")
+    running.add_argument("--time-limit", type=_seconds, metavar="TIME", help="for example 90s or 2h")
+    running.add_argument(
+        "--use", type=_use, action="append", default=[], metavar="NAME[=COUNT]",
+        help="hold a resource listed in the config",
+    )
+    running.add_argument("--alone", action="store_true", help="run with no other fitqueue job")
+    running.add_argument("--quiet", action="store_true", help="print nothing but the command's output")
+    running.add_argument("command", nargs="+")
+    running.set_defaults(action=_run)
+
+    status = actions.add_parser("status", help="show the machine, running jobs and waiting jobs")
+    status.add_argument("--json", action="store_true")
+    status.set_defaults(action=_status)
+
+    cancel = actions.add_parser("cancel", help="remove waiting jobs, end running jobs")
+    cancel.add_argument("ids", type=int, nargs="+", metavar="id")
+    cancel.set_defaults(action=_cancel)
+
+    history = actions.add_parser("history", help="show ended jobs, newest first")
+    history.add_argument("--label")
+    history.add_argument("--limit", type=int, default=20)
+    history.add_argument("--json", action="store_true")
+    history.set_defaults(action=_history)
+
+    config = actions.add_parser("config", help="work with the config file")
+    checks = config.add_subparsers(required=True, metavar="action")
+    check = checks.add_parser("check", help="validate the config file and show the values in use")
+    check.set_defaults(action=_check_config)
+    return parser
+
+
+def _run(options: argparse.Namespace) -> int:
+    order = Order(
+        command=options.command,
+        label=options.label,
+        priority=options.priority,
+        memory_mb=options.memory,
+        cpu=options.cpu,
+        time_limit_s=options.time_limit,
+        uses=dict(options.use),
+        alone=options.alone,
+        quiet=options.quiet,
+    )
+    return run(order, Store(state_dir()), ConfigFile(config_path()))
+
+
+def _status(options: argparse.Namespace) -> int:
+    config = load(config_path())
+    store = Store(state_dir())
+    advance(store, config, at_once=True)
+    if _reading(store, config) is None:
+        time.sleep(min(FIRST_SAMPLE_S, config.sample_s))
+        advance(store, config, at_once=True)
+    reading = _reading(store, config)
+    with store.transaction() as transaction:
+        jobs = transaction.jobs(*LIVE_STATES)
+    if options.json:
+        _print_json({"machine": asdict(reading) if reading else None, "jobs": _as_records(jobs)})
+        return 0
+    if reading:
+        print(
+            f"machine: CPU {reading.cpu_idle_pct:.0f}% idle, "
+            f"memory {reading.memory_free_pct:.0f}% free, "
+            f"swapping out {reading.swap_out_mb_per_s:.1f} MB/s"
+        )
+    else:
+        print("machine: no fresh reading")
+    now = time.time()
+    for job in jobs:
+        print(_status_line(job, now, config))
+    if not jobs:
+        print("no jobs")
+    return 0
+
+
+def _reading(store: Store, config: Config):
+    with store.transaction() as transaction:
+        return smoothed(transaction.readings(), time.time(), config.policy.reading_fresh_s)
+
+
+def _status_line(job: Row, now: float, config: Config) -> str:
+    head = f"{job['id']:>5}  {job['state']:<8} {_printable(job['label']):<20}"
+    if job["state"] == "running":
+        used = f"{job['used_mb'] or 0:.0f} of {job['reserved_mb']:.0f} MB"
+        return f"{head} {_span(now - job['started_at'])}, {used}"
+    waited = now - job["queued_at"]
+    late = " WAITING LONG" if config.warn_wait_s and waited >= config.warn_wait_s else ""
+    return f"{head} {_span(waited)}{late}, {job['reason'] or 'about to start'}"
+
+
+def _cancel(options: argparse.Namespace) -> int:
+    missing = []
+    with Store(state_dir()).transaction() as transaction:
+        for job_id in options.ids:
+            waiting = transaction.update(
+                job_id,
+                ("waiting", "granted"),
+                state="cancelled",
+                ended_at=time.time(),
+                reason="cancelled",
+            )
+            if not waiting and not transaction.update(job_id, ("running",), cancel_asked=1):
+                missing.append(job_id)
+        ask_for_plan(transaction)
+    for job_id in missing:
+        print(f"fitqueue: no live job {job_id}", file=sys.stderr)
+    return 1 if missing else 0
+
+
+def _history(options: argparse.Namespace) -> int:
+    with Store(state_dir()).transaction() as transaction:
+        jobs = transaction.ended(max(0, options.limit), options.label)
+    if options.json:
+        _print_json(_as_records(jobs))
+        return 0
+    for job in jobs:
+        ended = time.strftime("%Y-%m-%d %H:%M", time.localtime(job["ended_at"]))
+        code = "" if job["exit_code"] is None else f"exit {job['exit_code']}"
+        waited = _span((job["started_at"] or job["ended_at"]) - job["queued_at"])
+        use = "" if job["peak_mb"] is None else (
+            f"ran {_span(job['duration_s'])}, peak {job['peak_mb']:.0f} MB, "
+            f"{job['average_cpu']:.1f} cores"
+        )
+        print(
+            f"{job['id']:>5}  {ended}  {job['state']:<9} {code:<8} "
+            f"{_printable(job['label']):<20} waited {waited}  {use}".rstrip()
+        )
+    return 0
+
+
+def _check_config(options: argparse.Namespace) -> int:
+    path = config_path()
+    config = load(path)
+    print(f"config: {path}" + ("" if path.exists() else " (not there; defaults in use)"))
+    print(f"state:  {state_dir()}")
+    values = asdict(config)
+    rules = values.pop("rules")
+    policy = values.pop("policy")
+    for name, value in {**policy, **values}.items():
+        print(f"{name} = {value}")
+    for rule in rules:
+        print("rule: " + ", ".join(f"{k}={v}" for k, v in rule.items() if v not in (None, {})))
+    return 0
+
+
+def _as_records(jobs: list[Row]) -> list[dict[str, object]]:
+    return [{name: job[name] for name in SHOWN} for job in jobs]
+
+
+def _print_json(value: object) -> None:
+    json.dump(value, sys.stdout, indent=2)
+    print()
+
+
+def _printable(text: str) -> str:
+    return "".join(c if c.isprintable() else "?" for c in text)
+
+
+def _span(seconds: float) -> str:
+    seconds = max(0, int(seconds))
+    if seconds < 60:
+        return f"{seconds}s"
+    if seconds < 3600:
+        return f"{seconds // 60}m{seconds % 60:02}s"
+    return f"{seconds // 3600}h{seconds % 3600 // 60:02}m"
+
+
+def _measure(text: str, units: dict[str, int]) -> float:
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)([A-Za-z]*)", text)
+    if not match or match[2].upper() not in units:
+        raise argparse.ArgumentTypeError(f"cannot read {text!r}")
+    return float(match[1]) * units[match[2].upper()]
+
+
+def _memory_mb(text: str) -> float:
+    return _measure(text, MEMORY_UNITS)
+
+
+def _seconds(text: str) -> float:
+    return _measure(text, TIME_UNITS)
+
+
+def _amount(text: str) -> float:
+    return _measure(text, {"": 1})
+
+
+def _priority(text: str) -> int:
+    if not re.fullmatch(r"[0-9]", text):
+        raise argparse.ArgumentTypeError("priority is a whole number from 0 to 9")
+    return int(text)
+
+
+def _use(text: str) -> tuple[str, int]:
+    name, _, count = text.partition("=")
+    if not name or count and not re.fullmatch(r"[1-9]\d{0,8}", count):
+        raise argparse.ArgumentTypeError(f"cannot read {text!r}; write NAME or NAME=COUNT")
+    return name, int(count or 1)

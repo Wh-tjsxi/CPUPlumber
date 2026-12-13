@@ -60,16 +60,17 @@ every named resource go through the same calculation.
 
 Tests check each of these.
 
-1. The jobs started in one plan fit the room. One exception: a job with no
-   other fitqueue job beside it may start when it needs more than the room,
-   as long as the machine is above its floors. Otherwise it would wait forever.
+1. Each started job fits the room left by the running jobs and by those started
+   before it. One exception: a job with no other fitqueue job beside it may
+   start when it needs more than the room, as long as the machine is above its
+   floors. Otherwise it would wait forever.
 2. Nothing starts without a fresh reading, below a floor, or while swapping.
 3. A named resource is never used beyond its count.
 4. A job marked `alone` never overlaps another.
 5. A started job does not delay an earlier one, by the estimates known then.
 6. Every job starts in the end if running jobs end and the machine has room.
-   A job that has waited `aging_s` is promised its room from now on, so wrong
-   time estimates cannot starve it.
+   Once a job has waited `aging_s`, a later job may start only if it fits beside
+   it for good, so wrong time estimates cannot starve it.
 7. The same input gives the same plan, in whatever order the queue is listed.
 8. A command starts only after its record is saved, and at most once.
 9. fitqueue signals only processes it started or saw descend from one it
@@ -84,7 +85,7 @@ Tests check each of these.
 | A stale lock | Cannot happen: the kernel releases the lock when the process dies |
 | A reused pid | Waiters are known by lock, not pid. Commands are matched by pid and start time |
 | A runner is killed with `-9` | A small guard process sees its pipe close and ends the command's processes |
-| Runner and guard are both killed | The next fitqueue command ends what is left of the command |
+| Runner and guard are both killed | The next `run` or `status` ends what is left of the command |
 | A killed runner, before the command started | The command waits for a go byte; it exits when the pipe closes |
 | A waiter is frozen | It stops being planned for after `waiter_silent_s`; a grant it holds goes back |
 | A laptop sleeps | Old readings are ignored. Time limits do not count sleep |
@@ -113,7 +114,7 @@ This tool generalises a private shell queue that ran thousands of jobs.
 | Rule there | Here | Why |
 | --- | --- | --- |
 | Start on measured CPU, memory and swap, not load average | Kept | On macOS the load average counts waiting threads |
-| Median of 3 readings, latest swap | Kept | One odd reading should not start a job |
+| Median of 3 readings, latest swap | Kept, and a lower latest reading wins | One odd reading should not start a job |
 | Size from past peaks, adaptive margin | Kept, two levels instead of three | Simpler to explain |
 | Fewer points for a command that used under 90% of its size | Kept as "clean run" | |
 | Priorities with aging, stopping short of the top level | Changed: aging reaches the top | Otherwise urgent work can starve the rest |
@@ -132,5 +133,5 @@ This tool generalises a private shell queue that ran thousands of jobs.
 - Python 3.11, not 3.10: the standard library reads TOML from 3.11 on.
 - No shell: the command is an argument list. Use `sh -c '...'` for a shell.
 - One file per concern: `planner` (decide), `learning` (estimate), `config`,
-  `store` (SQLite), `machine` (readings), `processes` (find and end),
-  `runner` (wait and run), `cli`.
+  `store` (SQLite), `scheduler` (one shared planning step), `machine` (readings),
+  `processes` (find and end), `runner` (wait, run, guard), `cli`.
