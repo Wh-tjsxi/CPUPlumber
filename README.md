@@ -8,10 +8,10 @@ share one queue, with no daemon to look after. macOS and Linux.
 
 ## Install
 
-Needs Python 3.11 or newer and nothing else. From a copy of this repository:
+Needs Python 3.11 or newer and nothing else.
 
 ```sh
-pipx install .
+pipx install git+https://github.com/Wh-tjsxi/fitqueue
 ```
 
 ## 60 seconds
