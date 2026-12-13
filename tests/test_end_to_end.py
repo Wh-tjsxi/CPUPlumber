@@ -48,6 +48,7 @@ class EndToEnd(unittest.TestCase):
         }
         self.opened = []
         self.addCleanup(self.close_all)
+        self.set_interrupt(signal.default_int_handler)
 
     def close_all(self):
         for process in self.opened:
@@ -55,6 +56,9 @@ class EndToEnd(unittest.TestCase):
                 process.send_signal(signal.SIGCONT)
                 process.terminate()
             process.communicate(timeout=PATIENCE_S)
+
+    def set_interrupt(self, handler):
+        self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, handler))
 
     def start(self, *arguments, **options):
         process = subprocess.Popen(
@@ -187,6 +191,19 @@ class EndToEnd(unittest.TestCase):
         waiter.send_signal(signal.SIGINT)
         self.assertEqual(waiter.wait(PATIENCE_S), 130)
         self.assertEqual(len(self.jobs()), 1)
+
+    def test_an_interrupt_the_caller_switched_off_leaves_a_waiter_in_the_queue(self):
+        holder = self.start("run", "--label", "seated", "--", *self.sleeper("holder"))
+        self.written_pid("holder")
+        self.set_interrupt(signal.SIG_IGN)
+        waiter = self.start("run", "--label", "seated", "--", "true")
+        self.until(lambda: len(self.jobs()) == 2, "two jobs")
+        waiter.send_signal(signal.SIGINT)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            waiter.wait(2)
+        self.assertEqual(len(self.jobs()), 2)
+        holder.terminate()
+        self.assertEqual(waiter.wait(PATIENCE_S), 0)
 
     def test_a_killed_waiter_does_not_block_the_queue(self):
         holder = self.start("run", "--label", "seated", "--", *self.sleeper("holder"))
