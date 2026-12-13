@@ -1,0 +1,136 @@
+# Design
+
+fitqueue decides when a command may start on a busy machine. Each
+`fitqueue run` process waits for its own turn, runs its own command and stays
+until the command ends. There is no daemon.
+
+## Inputs
+
+| Input | Source |
+| --- | --- |
+| Requests | `fitqueue run` options, then matching config rules, then history, then defaults |
+| Readings | CPU idle, memory free and swap-out rate, taken from kernel counters and shared by all waiters |
+| Running jobs | What each one reserved, what it uses now, when it should end |
+| History | Peak memory, average CPU, duration and ending of past runs |
+| Time | Wall clock for waiting and ages, monotonic clock for time limits |
+
+## States of a job
+
+```mermaid
+stateDiagram-v2
+    [*] --> waiting: run
+    waiting --> granted: planner says start
+    granted --> waiting: not taken in time
+    granted --> running: its process starts the command
+    running --> done: the command ended
+    running --> timed_out: the time limit passed
+    waiting --> cancelled: cancel or a signal
+    granted --> cancelled: cancel or a signal
+    running --> cancelled: cancel
+    waiting --> lost: its process died
+    granted --> lost: its process died
+    running --> lost: its process died
+    done --> [*]
+    timed_out --> [*]
+    cancelled --> [*]
+    lost --> [*]
+```
+
+A signal sent to a running `fitqueue run` is passed to the command. The job is
+then `done` with the command's own exit code.
+
+## The planner
+
+`planner.plan` is a pure function. It does no I/O and reads no clock.
+
+1. Order the queue by effective priority, then by time queued. A job gains one
+   level for each `aging_s` it has waited, down to 0.
+2. Work out the room: measured free memory and idle CPU above the floors,
+   minus what running jobs reserved and do not use yet.
+3. Take each job in order. Find the earliest moment it fits for its whole
+   expected duration, given when running jobs should end and what earlier jobs
+   in the order have been promised.
+4. If that moment is now, start it. If not, promise it that slot and go on.
+
+Step 4 is conservative backfilling: a small job passes a blocked big one only
+if it does not move the slot of any job ahead of it. Memory, CPU, job count and
+every named resource go through the same calculation.
+
+## Invariants
+
+Tests check each of these.
+
+1. The jobs started in one plan fit the room. One exception: a job with no
+   other fitqueue job beside it may start when it needs more than the room,
+   as long as the machine is above its floors. Otherwise it would wait forever.
+2. Nothing starts without a fresh reading, below a floor, or while swapping.
+3. A named resource is never used beyond its count.
+4. A job marked `alone` never overlaps another.
+5. A started job does not delay an earlier one, by the estimates known then.
+6. Every job starts in the end if running jobs end and the machine has room.
+   A job that has waited `aging_s` is promised its room from now on, so wrong
+   time estimates cannot starve it.
+7. The same input gives the same plan, in whatever order the queue is listed.
+8. A command starts only after its record is saved, and at most once.
+9. fitqueue signals only processes it started or saw descend from one it
+   started, matched by pid and start time.
+
+## Surviving accidents
+
+| Accident | What happens |
+| --- | --- |
+| Two starts at the same instant | Plans are made inside one SQLite write transaction |
+| A waiter is killed | It held a kernel file lock; the next plan sees the lock is free and drops the job |
+| A stale lock | Cannot happen: the kernel releases the lock when the process dies |
+| A reused pid | Waiters are known by lock, not pid. Commands are matched by pid and start time |
+| A runner is killed with `-9` | A small guard process sees its pipe close and ends the command's processes |
+| Runner and guard are both killed | The next fitqueue command ends what is left of the command |
+| A killed runner, before the command started | The command waits for a go byte; it exits when the pipe closes |
+| A waiter is frozen | It stops being planned for after `waiter_silent_s`; a grant it holds goes back |
+| A laptop sleeps | Old readings are ignored. Time limits do not count sleep |
+| A crash while saving | SQLite rolls back |
+
+## Learning
+
+The key is a hash of the label and the exact arguments. The arguments
+themselves are not stored, since they may hold secrets.
+
+- Memory: the largest peak among recent runs, times a margin. The margin starts
+  at 120%. It rises by 20 points, to 160% at most, when a run is killed with
+  signal 9 or memory falls under the floor during it. It falls by 10 points, to
+  110% at least, after 5 clean runs in a row.
+- "Recent" reaches back over 3 successful runs, so a quick failure cannot hide
+  the true size.
+- CPU: the highest average among those runs.
+- Duration: the longest of those runs.
+- With no history for the exact command, an explicit `--label` uses the recent
+  runs of that label, at least `label_memory_floor_mb`. Then come the defaults.
+
+## Rules kept, changed and dropped
+
+This tool generalises a private shell queue that ran thousands of jobs.
+
+| Rule there | Here | Why |
+| --- | --- | --- |
+| Start on measured CPU, memory and swap, not load average | Kept | On macOS the load average counts waiting threads |
+| Median of 3 readings, latest swap | Kept | One odd reading should not start a job |
+| Size from past peaks, adaptive margin | Kept, two levels instead of three | Simpler to explain |
+| Fewer points for a command that used under 90% of its size | Kept as "clean run" | |
+| Priorities with aging, stopping short of the top level | Changed: aging reaches the top | Otherwise urgent work can starve the rest |
+| Reserve for the first blocked job | Changed: reserve for every blocked job | Protects each job, not just the first |
+| Hard-coded device simulator and container rules | Changed: named resources and `alone` | General |
+| Fixed number of places | Changed: optional `max_jobs` | Measured room is the rule |
+| A background dispatcher | Changed: any waiter makes the plan | One less process to look after |
+| Job files and lock directories | Changed: SQLite and kernel locks | No stale locks, safe on a crash |
+| Guessing worker counts from the command line | Dropped: use `--cpu` | Guesses were tied to one test runner |
+| Extra free room before resuming after a pause | Dropped | The median already smooths readings |
+| Starting and restarting a container engine | Dropped | Not a queue's job |
+| Remote hosts | Planned | See the README |
+
+## Choices
+
+- Python 3.11, not 3.10: the standard library reads TOML from 3.11 on.
+- No shell: the command is an argument list. Use `sh -c '...'` for a shell.
+- One file per concern: `planner` (decide), `learning` (estimate), `config`,
+  `store` (SQLite), `machine` (readings), `processes` (find and end),
+  `runner` (wait and run), `cli`.
