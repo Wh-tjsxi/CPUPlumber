@@ -8,8 +8,8 @@ import time
 import unittest
 from pathlib import Path
 
-from fitqueue import processes
-from fitqueue.store import Store
+from cpuplumber import processes
+from cpuplumber.store import Store
 
 SOURCE = Path(__file__).parent.parent / "src"
 PATIENCE_S = 30
@@ -41,10 +41,10 @@ class EndToEnd(unittest.TestCase):
         self.folder = Path(holder.name)
         (self.folder / "config.toml").write_text(CONFIG)
         self.environment = {
-            **{k: v for k, v in os.environ.items() if not k.startswith("FITQUEUE_")},
+            **{k: v for k, v in os.environ.items() if not k.startswith("CPUPLUMBER_")},
             "PYTHONPATH": str(SOURCE),
-            "FITQUEUE_CONFIG": str(self.folder / "config.toml"),
-            "FITQUEUE_STATE_DIR": str(self.folder / "state"),
+            "CPUPLUMBER_CONFIG": str(self.folder / "config.toml"),
+            "CPUPLUMBER_STATE_DIR": str(self.folder / "state"),
         }
         self.opened = []
         self.addCleanup(self.close_all)
@@ -62,7 +62,7 @@ class EndToEnd(unittest.TestCase):
 
     def start(self, *arguments, **options):
         process = subprocess.Popen(
-            [sys.executable, "-m", "fitqueue", *arguments],
+            [sys.executable, "-m", "cpuplumber", *arguments],
             env=self.environment,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -74,7 +74,7 @@ class EndToEnd(unittest.TestCase):
 
     def call(self, *arguments, stdin=None):
         return subprocess.run(
-            [sys.executable, "-m", "fitqueue", *arguments],
+            [sys.executable, "-m", "cpuplumber", *arguments],
             env=self.environment,
             capture_output=True,
             text=True,
@@ -251,7 +251,7 @@ class EndToEnd(unittest.TestCase):
         self.assert_ends(pid)
 
     def test_a_job_inside_a_job_runs_at_once(self):
-        inner = [sys.executable, "-m", "fitqueue", "run", "--use", "seat", "--", "echo", "inner"]
+        inner = [sys.executable, "-m", "cpuplumber", "run", "--use", "seat", "--", "echo", "inner"]
         result = self.call("run", "--use", "seat", "--", *inner)
         self.assertEqual((result.returncode, result.stdout), (0, "inner\n"))
         refused = self.call("run", "--", *inner)

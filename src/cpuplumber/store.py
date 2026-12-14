@@ -10,9 +10,9 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from fitqueue.learning import PastRun
-from fitqueue.machine import Counters
-from fitqueue.planner import READINGS_IN_MEDIAN, Decision, Reading
+from cpuplumber.learning import PastRun
+from cpuplumber.machine import Counters
+from cpuplumber.planner import READINGS_IN_MEDIAN, Decision, Reading
 
 SCHEMA_VERSION = 1
 LOCK_WAIT_S = 30
@@ -79,7 +79,7 @@ class Store:
                 connection.execute(statement)
             connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         elif version != SCHEMA_VERSION:
-            raise StoreError(f"{self.path} was written by another version of fitqueue")
+            raise StoreError(f"{self.path} was written by another version of cpuplumber")
 
 
 class Transaction:

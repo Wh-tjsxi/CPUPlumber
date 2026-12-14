@@ -1,9 +1,12 @@
-# fitqueue
+# CPUPlumber
 
-fitqueue is a command-line job queue for one computer. It stops parallel builds,
-test suites and AI coding agents from overloading the machine.
+**Five AI agents, one laptop, every build at once. CPUPlumber keeps the pipes
+from clogging.**
 
-Put `fitqueue run --` in front of a heavy command. It waits until there is
+CPUPlumber is a command-line job queue for one computer. It stops parallel
+builds, test suites and AI coding agents from overloading the machine.
+
+Put `cpuplumber run --` in front of a heavy command. It waits until there is
 measured room (idle CPU, free memory, no swapping), then runs the command and
 returns its exit code. Any number of terminals, scripts and agents share one
 queue. No daemon. macOS and Linux.
@@ -15,7 +18,7 @@ Early version (0.1): tested on macOS and Linux, not yet proven by wide use.
 Needs Python 3.11 or newer and nothing else.
 
 ```sh
-pipx install git+https://github.com/Wh-tjsxi/fitqueue
+pipx install git+https://github.com/Wh-tjsxi/CPUPlumber
 ```
 
 ## When to use it
@@ -34,7 +37,7 @@ pipx install git+https://github.com/Wh-tjsxi/fitqueue
 - You want logs, retries or jobs that depend on each other:
   [qex](https://github.com/stephenc/qex) or
   [pueue](https://github.com/Nukesor/pueue).
-- You have several machines: [Slurm](https://slurm.schedmd.com/). fitqueue runs
+- You have several machines: [Slurm](https://slurm.schedmd.com/). CPUPlumber runs
   jobs only on the computer it is started on.
 - You need a hard memory or CPU cap, or a sandbox: containers or cgroups.
 - You use Windows. It is not supported.
@@ -45,17 +48,17 @@ pipx install git+https://github.com/Wh-tjsxi/fitqueue
 ## 60 seconds
 
 ```sh
-fitqueue run -- make test                          # waits for room, then runs
-fitqueue run --priority 1 -- ./release-check.sh    # more urgent: 0 first, 9 last
-fitqueue run --memory 6G --cpu 4 -- ./big-build.sh # say what it needs
-fitqueue run --time-limit 30m -- ./flaky.sh        # end it, and all it started, after 30 min
+cpuplumber run -- make test                          # waits for room, then runs
+cpuplumber run --priority 1 -- ./release-check.sh    # more urgent: 0 first, 9 last
+cpuplumber run --memory 6G --cpu 4 -- ./big-build.sh # say what it needs
+cpuplumber run --time-limit 30m -- ./flaky.sh        # end it, and all it started, after 30 min
 
-fitqueue status        # the machine, what runs, what waits and why
-fitqueue cancel 12     # remove a waiting job or end a running one
-fitqueue history       # past jobs with wait, duration, peak memory and CPU
+cpuplumber status        # the machine, what runs, what waits and why
+cpuplumber cancel 12     # remove a waiting job or end a running one
+cpuplumber history       # past jobs with wait, duration, peak memory and CPU
 ```
 
-The first run of a command reserves 2 GB and 1 core. fitqueue measures it, and
+The first run of a command reserves 2 GB and 1 core. CPUPlumber measures it, and
 later runs of the same command reserve what it really used plus a margin.
 
 ## For coding agents
@@ -64,23 +67,23 @@ Paste this into your project's `AGENTS.md`, `CLAUDE.md` or rules file:
 
 ```md
 Run heavy commands (builds, full test suites, type checks) through the queue:
-`fitqueue run -- <command>`
+`cpuplumber run -- <command>`
 Run quick commands directly. The exit code is the command's own. The command may
 wait before it starts, so run it in the background or with a long time limit.
-If it waits, read the reason with `fitqueue status`. Do not go around the queue.
+If it waits, read the reason with `cpuplumber status`. Do not go around the queue.
 ```
 
 - **Waiting counts towards the agent's own time limit.** If the agent's tool ends
-  `fitqueue` while it waits, the job loses its place.
-- **Sandboxes:** the agent must be able to write to `~/.local/state/fitqueue`.
-- **It is voluntary.** A command started without `fitqueue` is not held back. Its
+  `cpuplumber` while it waits, the job loses its place.
+- **Sandboxes:** the agent must be able to write to `~/.local/state/cpuplumber`.
+- **It is voluntary.** A command started without `cpuplumber` is not held back. Its
   load still shows in the readings, so queued jobs wait for it.
 
 ## How it decides
 
 ```mermaid
 flowchart LR
-    A[fitqueue run] --> Q[Queue<br/>priority, then age]
+    A[cpuplumber run] --> Q[Queue<br/>priority, then age]
     M[CPU idle<br/>memory free<br/>swap rate] --> P{Planner}
     H[Past runs<br/>peak, CPU, duration] --> P
     Q --> P
@@ -96,14 +99,14 @@ flowchart LR
   waits. A small job may pass a blocked one only when, by past durations, that
   delays nobody ahead of it.
 - **Scarce things are counted.** List a phone, a licence or a port in the config
-  and ask for it with `--use`. `--alone` runs a job with no other fitqueue job.
+  and ask for it with `--use`. `--alone` runs a job with no other CPUPlumber job.
 
 [DESIGN.md](DESIGN.md) has the states, rules and guarantees.
 
 ## Config
 
-Optional: `~/.config/fitqueue/config.toml`. Check it with
-`fitqueue config check`. Waiting jobs pick up edits by themselves.
+Optional: `~/.config/cpuplumber/config.toml`. Check it with
+`cpuplumber config check`. Waiting jobs pick up edits by themselves.
 
 ```toml
 [machine]
@@ -148,13 +151,13 @@ The first rule whose `match` fits the job's label applies. The label is
 | `resources` | any name | | How many units exist |
 | `rule` | `match`, `priority`, `memory_mb`, `cpu`, `time_limit_s`, `alone`, `uses` | | Values for matching labels |
 
-State lives in `~/.local/state/fitqueue`. `FITQUEUE_CONFIG` and
-`FITQUEUE_STATE_DIR` move the two. Jobs share a queue only if they share the
+State lives in `~/.local/state/cpuplumber`. `CPUPLUMBER_CONFIG` and
+`CPUPLUMBER_STATE_DIR` move the two. Jobs share a queue only if they share the
 state folder.
 
 ## Exit codes
 
-The command's own code, or 128 plus the signal that ended it. fitqueue itself
+The command's own code, or 128 plus the signal that ended it. CPUPlumber itself
 uses 124 for the time limit, 125 for a cancelled job or a queue problem, 126 and
 127 for a command that cannot run or does not exist.
 
@@ -174,7 +177,7 @@ on 13 December 2026; none of them was run for this comparison.
 | [GNU parallel](https://www.gnu.org/software/parallel/parallel.html) | Runs many inputs through one command; `--memfree`, `--noswap` and `--load` hold back new jobs | One script starts all the work |
 | [Slurm](https://slurm.schedmd.com/sched_config.html) | Cluster scheduler with priorities and backfill | You have a cluster |
 
-What fitqueue does that we did not find in qex 0.33: it admits on measured idle
+What CPUPlumber does that we did not find in qex 0.33: it admits on measured idle
 CPU rather than claims alone, reads swap-out activity on macOS too, raises the
 priority of jobs that wait, and lets a job overtake only when it should delay
 nobody ahead (by default qex lets two jobs pass).
@@ -184,11 +187,11 @@ nobody ahead (by default qex lets two jobs pass).
 - It is a queue, not a fence. A running job may use more than it reserved.
 - It cannot see work a job hands to another service, such as a container engine.
   Give `--memory` and `--cpu` for those.
-- When a job ends, fitqueue ends every process it saw the job start, build
+- When a job ends, CPUPlumber ends every process it saw the job start, build
   daemons included. It may miss a process that detached between two samples.
 - A job never reads from the terminal. Pipes and files work as input.
-- Ctrl-Z stops `fitqueue`, not the command.
-- Inside a job, `fitqueue run` starts its command at once, as part of the outer
+- Ctrl-Z stops `cpuplumber`, not the command.
+- Inside a job, `cpuplumber run` starts its command at once, as part of the outer
   job. Only `--use` is checked; a time limit there is ignored.
 - If other programs keep the machine under its floors, jobs wait as long as that
   lasts. `status` says so.

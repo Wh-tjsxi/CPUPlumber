@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from fitqueue.learning import PastRun, estimate, margin_pct
+from cpuplumber.learning import PastRun, estimate, margin_pct
 
 
 def past(peak=1000.0, code=0, state="done", reserved=1000.0, cpu=1.0, took=60.0, pressure=False):

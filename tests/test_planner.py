@@ -3,7 +3,7 @@ import time
 import unittest
 from dataclasses import replace
 
-from fitqueue.planner import (
+from cpuplumber.planner import (
     Policy,
     Reading,
     Request,

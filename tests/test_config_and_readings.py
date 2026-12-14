@@ -4,9 +4,9 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from fitqueue import machine, processes
-from fitqueue.config import Config, ConfigError, load, parse
-from fitqueue.machine import Counters, reading_between
+from cpuplumber import machine, processes
+from cpuplumber.config import Config, ConfigError, load, parse
+from cpuplumber.machine import Counters, reading_between
 
 
 def read(text):

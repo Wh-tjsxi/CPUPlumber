@@ -6,7 +6,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from fitqueue.planner import Reading
+from cpuplumber.planner import Reading
 
 MB = 1024 * 1024
 LONGEST_GAP_IN_SAMPLES = 3

@@ -13,9 +13,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NoReturn
 
-from fitqueue.config import Config, ConfigError, check_uses
-from fitqueue.processes import end_family, family, send_signal, snapshot
-from fitqueue.scheduler import (
+from cpuplumber.config import Config, ConfigError, check_uses
+from cpuplumber.processes import end_family, family, send_signal, snapshot
+from cpuplumber.scheduler import (
     ConfigFile,
     Needs,
     advance,
@@ -24,9 +24,9 @@ from fitqueue.scheduler import (
     needs_of,
     observe,
 )
-from fitqueue.store import Row, Store
+from cpuplumber.store import Row, Store
 
-INSIDE_JOB = "FITQUEUE_JOB"
+INSIDE_JOB = "CPUPLUMBER_JOB"
 CHECK_EVERY_S = 0.5
 RUNNING_CHECK_EVERY_S = 1.0
 TELL_AFTER_S = 2.0
@@ -89,7 +89,7 @@ def run(order: Order, store: Store, config_file: ConfigFile) -> int:
         return _run_in_place(order, outer)
     if shutil.which(order.command[0]) is None:
         exists = os.path.exists(order.command[0])
-        print(f"fitqueue: cannot run {order.command[0]}", file=sys.stderr)
+        print(f"cpuplumber: cannot run {order.command[0]}", file=sys.stderr)
         return CANNOT_RUN_CODE if exists else NOT_FOUND_CODE
     check_uses(order.uses, config_file.current.policy.resources)
     label = order.label or Path(order.command[0]).name
@@ -172,7 +172,7 @@ class _Waiter:
         if self.quiet:
             return
         try:
-            print(f"fitqueue: job {self.job_id} ({self.label}) {text}", file=sys.stderr, flush=True)
+            print(f"cpuplumber: job {self.job_id} ({self.label}) {text}", file=sys.stderr, flush=True)
         except OSError:
             self.quiet = True
 
@@ -417,7 +417,7 @@ def _become(command: list[str]) -> NoReturn:
         code = NOT_FOUND_CODE
     except OSError:
         code = CANNOT_RUN_CODE
-    os.write(2, f"fitqueue: cannot run {command[0]}\n".encode("utf-8", "replace"))
+    os.write(2, f"cpuplumber: cannot run {command[0]}\n".encode("utf-8", "replace"))
     os._exit(code)
 
 
@@ -448,7 +448,7 @@ def _clean_up_after_runner(store: Store, job_id: int, config: Config) -> None:
             ("running",),
             state="lost",
             ended_at=time.time(),
-            reason="its fitqueue process died",
+            reason="its cpuplumber process died",
         )
         transaction.forget_lock(job_id)
         ask_for_plan(transaction)

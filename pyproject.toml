@@ -3,14 +3,14 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fitqueue"
+name = "cpuplumber"
 version = "0.1.0"
-description = "Job queue for one computer that starts builds, tests and coding agents' commands only when CPU and memory have measured room."
+description = "Keeps parallel builds, tests and AI coding agents from clogging one computer: a job queue that starts commands only when CPU and memory have measured room."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "The fitqueue authors" }]
+authors = [{ name = "The CPUPlumber authors" }]
 keywords = ["job-queue", "task-queue", "command-line", "ai-agents", "coding-agents", "parallel-builds", "resource-management"]
 classifiers = [
   "Environment :: Console",
@@ -20,11 +20,11 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Wh-tjsxi/fitqueue"
-Issues = "https://github.com/Wh-tjsxi/fitqueue/issues"
+Repository = "https://github.com/Wh-tjsxi/CPUPlumber"
+Issues = "https://github.com/Wh-tjsxi/CPUPlumber/issues"
 
 [project.scripts]
-fitqueue = "fitqueue.cli:main"
+cpuplumber = "cpuplumber.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

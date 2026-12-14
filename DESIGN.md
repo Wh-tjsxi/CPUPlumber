@@ -1,14 +1,14 @@
 # Design
 
-fitqueue decides when a command may start on a busy machine. Each
-`fitqueue run` process waits for its own turn, runs its own command and stays
+CPUPlumber decides when a command may start on a busy machine. Each
+`cpuplumber run` process waits for its own turn, runs its own command and stays
 until the command ends. There is no daemon.
 
 ## Inputs
 
 | Input | Source |
 | --- | --- |
-| Requests | `fitqueue run` options, then matching config rules, then history, then defaults |
+| Requests | `cpuplumber run` options, then matching config rules, then history, then defaults |
 | Readings | CPU idle, memory free and swap-out rate, taken from kernel counters and shared by all waiters |
 | Running jobs | What each one reserved, what it uses now, when it should end |
 | History | Peak memory, average CPU, duration and ending of past runs |
@@ -36,7 +36,7 @@ stateDiagram-v2
     lost --> [*]
 ```
 
-A signal sent to a running `fitqueue run` is passed to the command. The job is
+A signal sent to a running `cpuplumber run` is passed to the command. The job is
 then `done` with the command's own exit code.
 
 ## The planner
@@ -61,7 +61,7 @@ every named resource go through the same calculation.
 Tests check each of these.
 
 1. Each started job fits the room left by the running jobs and by those started
-   before it. One exception: a job with no other fitqueue job beside it may
+   before it. One exception: a job with no other CPUPlumber job beside it may
    start when it needs more than the room, as long as the machine is above its
    floors. Otherwise it would wait forever.
 2. Nothing starts without a fresh reading, below a floor, or while swapping.
@@ -73,7 +73,7 @@ Tests check each of these.
    it for good, so wrong time estimates cannot starve it.
 7. The same input gives the same plan, in whatever order the queue is listed.
 8. A command starts only after its record is saved, and at most once.
-9. fitqueue signals only processes it started or saw descend from one it
+9. CPUPlumber signals only processes it started or saw descend from one it
    started, matched by pid and start time.
 
 ## Surviving accidents

@@ -8,13 +8,13 @@ import sys
 import time
 from dataclasses import asdict
 
-from fitqueue import __version__
-from fitqueue.config import Config, ConfigError, config_path, load, state_dir
-from fitqueue.machine import UnsupportedSystem
-from fitqueue.planner import smoothed
-from fitqueue.runner import QUEUE_ERROR_CODE, Order, run
-from fitqueue.scheduler import FIRST_SAMPLE_S, ConfigFile, advance, ask_for_plan
-from fitqueue.store import LIVE_STATES, Row, Store, StoreError
+from cpuplumber import __version__
+from cpuplumber.config import Config, ConfigError, config_path, load, state_dir
+from cpuplumber.machine import UnsupportedSystem
+from cpuplumber.planner import smoothed
+from cpuplumber.runner import QUEUE_ERROR_CODE, Order, run
+from cpuplumber.scheduler import FIRST_SAMPLE_S, ConfigFile, advance, ask_for_plan
+from cpuplumber.store import LIVE_STATES, Row, Store, StoreError
 
 MEMORY_UNITS = {"": 1, "M": 1, "MB": 1, "G": 1024, "GB": 1024}
 TIME_UNITS = {"": 1, "S": 1, "M": 60, "H": 3600}
@@ -30,21 +30,21 @@ def main(arguments: list[str] | None = None) -> int:
     try:
         return options.action(options)
     except (ConfigError, StoreError, UnsupportedSystem, OSError, sqlite3.Error) as error:
-        print(f"fitqueue: {error}", file=sys.stderr)
+        print(f"cpuplumber: {error}", file=sys.stderr)
         return QUEUE_ERROR_CODE
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="fitqueue", description="Start each command when the machine has measured room for it."
+        prog="cpuplumber", description="Start each command when the machine has measured room for it."
     )
-    parser.add_argument("--version", action="version", version=f"fitqueue {__version__}")
+    parser.add_argument("--version", action="version", version=f"cpuplumber {__version__}")
     actions = parser.add_subparsers(required=True, metavar="action")
 
     running = actions.add_parser(
         "run",
         help="wait for room, run a command, return its exit code",
-        usage="fitqueue run [options] -- command [arguments]",
+        usage="cpuplumber run [options] -- command [arguments]",
     )
     running.add_argument("--label", help="name shown in status and matched by config rules")
     running.add_argument("--priority", type=_priority, help="0 (first) to 9 (last)")
@@ -55,7 +55,7 @@ def _parser() -> argparse.ArgumentParser:
         "--use", type=_use, action="append", default=[], metavar="NAME[=COUNT]",
         help="hold a resource listed in the config",
     )
-    running.add_argument("--alone", action="store_true", help="run with no other fitqueue job")
+    running.add_argument("--alone", action="store_true", help="run with no other cpuplumber job")
     running.add_argument("--quiet", action="store_true", help="print nothing but the command's output")
     running.add_argument("command", nargs="+")
     running.set_defaults(action=_run)
@@ -155,7 +155,7 @@ def _cancel(options: argparse.Namespace) -> int:
                 missing.append(job_id)
         ask_for_plan(transaction)
     for job_id in missing:
-        print(f"fitqueue: no live job {job_id}", file=sys.stderr)
+        print(f"cpuplumber: no live job {job_id}", file=sys.stderr)
     return 1 if missing else 0
 
 

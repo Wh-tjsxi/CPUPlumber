@@ -6,10 +6,10 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from fitqueue import learning, machine, planner
-from fitqueue.config import Config, ConfigError, load
-from fitqueue.processes import end_family, snapshot
-from fitqueue.store import LIVE_STATES, Row, Store, Transaction
+from cpuplumber import learning, machine, planner
+from cpuplumber.config import Config, ConfigError, load
+from cpuplumber.processes import end_family, snapshot
+from cpuplumber.store import LIVE_STATES, Row, Store, Transaction
 
 PLAN_EVERY_S = 1.0
 FIRST_SAMPLE_S = 1.0
@@ -131,7 +131,7 @@ def drop_dead_jobs(transaction: Transaction, now: float) -> None:
         if job["state"] == "running":
             end_leftovers(job, grace_s=0.0)
         transaction.update(
-            job["id"], state="lost", ended_at=now, reason="its fitqueue process died"
+            job["id"], state="lost", ended_at=now, reason="its cpuplumber process died"
         )
         transaction.forget_lock(job["id"])
 
@@ -158,7 +158,7 @@ def _plan(
     requests = []
     for job in transaction.jobs("waiting"):
         if now - job["seen_at"] > config.waiter_silent_s:
-            transaction.update(job["id"], reason="its fitqueue process is not responding")
+            transaction.update(job["id"], reason="its cpuplumber process is not responding")
             continue
         need = needs[job["id"]] = needs_of(job, transaction, config)
         requests.append(

@@ -7,7 +7,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
-from fitqueue.planner import Policy
+from cpuplumber.planner import Policy
 
 
 class ConfigError(Exception):
@@ -84,17 +84,17 @@ READINGS_STAY_FRESH_FOR = 4
 
 
 def config_path() -> Path:
-    if named := os.environ.get("FITQUEUE_CONFIG"):
+    if named := os.environ.get("CPUPLUMBER_CONFIG"):
         return Path(named)
     base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(base) / "fitqueue" / "config.toml"
+    return Path(base) / "cpuplumber" / "config.toml"
 
 
 def state_dir() -> Path:
-    if named := os.environ.get("FITQUEUE_STATE_DIR"):
+    if named := os.environ.get("CPUPLUMBER_STATE_DIR"):
         return Path(named)
     base = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
-    return Path(base) / "fitqueue"
+    return Path(base) / "cpuplumber"
 
 
 def load(path: Path) -> Config:
