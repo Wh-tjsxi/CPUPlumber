@@ -1,17 +1,75 @@
 # CPUPlumber
 
+[![tests](https://github.com/Wh-tjsxi/CPUPlumber/actions/workflows/tests.yml/badge.svg)](https://github.com/Wh-tjsxi/CPUPlumber/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
+![macOS | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)
+
 **Five AI agents, one laptop, every build at once. CPUPlumber keeps the pipes
 from clogging.**
 
-CPUPlumber is a command-line job queue for one computer. It stops parallel
-builds, test suites and AI coding agents from overloading the machine.
+CPUPlumber is a command-line **job queue for one computer**. It stops CPU
+contention and memory overload when **parallel AI coding agents** (Claude Code,
+Codex, Cursor and others), git worktrees, **builds and tests** all start heavy
+commands at the same time. Put `cpuplumber run --` in front of a heavy command:
+it waits until there is measured room (idle CPU, free memory, no swapping), runs
+the command, and returns its exit code.
 
-Put `cpuplumber run --` in front of a heavy command. It waits until there is
-measured room (idle CPU, free memory, no swapping), then runs the command and
-returns its exit code. Any number of terminals, scripts and agents share one
-queue. No daemon. macOS and Linux.
+For developers who run several coding agents or worktrees side by side on one
+laptop, workstation or server. Any number of terminals, scripts and agents share
+one queue. No daemon, no root, standard library only. macOS and Linux.
 
-Early version (0.1): tested on macOS and Linux, not yet proven by wide use.
+If it keeps your machine usable, a star helps other people running agents find it.
+
+## Demo
+
+A real run ([`bench/demo.sh`](bench/demo.sh), transcript unedited in
+[`bench/results/`](bench/results/demo-transcript-2026-12-22.txt)): three agents
+start a 4-core test job at the same moment. One starts; the others wait, each
+with a reason, and run in turn.
+
+```console
+$ cpuplumber run --label agent-1-tests --cpu 4 -- python3 bench/contention.py job --workers 4 --rounds 150000000 &
+$ cpuplumber run --label agent-2-tests --cpu 4 -- python3 bench/contention.py job --workers 4 --rounds 150000000 &
+$ cpuplumber run --label agent-3-tests --cpu 4 -- python3 bench/contention.py job --workers 4 --rounds 150000000 &
+cpuplumber: job 1 (agent-3-tests) started: reserved 2048 MB (the default, no past runs) and 4.0 cores
+cpuplumber: job 3 (agent-2-tests) waits: needs 2048 MB, room for 1229 MB; needs 4.0 cores, room for 0.8
+cpuplumber: job 2 (agent-1-tests) waits: needs 2048 MB, room for 1229 MB; needs 4.0 cores, room for 0.8
+
+$ cpuplumber status
+machine: CPU 73% idle, memory 45% free, swapping out 0.0 MB/s
+    1  running  agent-3-tests        2s, 143 of 2048 MB
+    2  waiting  agent-1-tests        3s, needs 2048 MB, room for 1371 MB
+    3  waiting  agent-2-tests        3s, needs 2048 MB, room for 1371 MB
+cpuplumber: job 2 (agent-1-tests) started: reserved 2048 MB (the default, no past runs) and 4.0 cores
+cpuplumber: job 3 (agent-2-tests) started: reserved 2048 MB (the default, no past runs) and 4.0 cores
+
+$ cpuplumber history
+    3  2026-12-22 16:22  done      exit 0   agent-2-tests        waited 14s  ran 6s, peak 143 MB, 3.8 cores
+    2  2026-12-22 16:22  done      exit 0   agent-1-tests        waited 7s  ran 6s, peak 142 MB, 3.9 cores
+    1  2026-12-22 16:22  done      exit 0   agent-3-tests        waited 1s  ran 6s, peak 143 MB, 3.8 cores
+```
+
+## Measured
+
+Six jobs, each 4 CPU-bound processes, started at the same moment on an Apple M1
+Pro (10 cores, 16 GB, macOS 27.2.1). n = 3 runs each; median, with the range in
+brackets. Method, raw data and one-command rerun:
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
+| | All at once | Through CPUPlumber |
+| --- | --- | --- |
+| A small interactive task, slowdown vs idle (median) | 1.68x (1.56–2.08) | **1.05x** (1.04–1.05) |
+| Same, 95th percentile | 3.08x (2.86–3.11) | **1.98x** (1.32–2.36) |
+| First job finished | 12.6 s (12.0–13.2) | **6.2 s** (5.9–6.2) |
+| All six finished | **12.6 s** (12.4–13.4) | 29.3 s (28.8–29.5) |
+| Failed jobs | 0 of 18 | 0 of 18 |
+
+**The trade:** the machine stays responsive and the first agent gets its answer
+twice as soon, but on pure CPU work everything together finishes later.
+CPUPlumber is not a speed-up tool. Memory pressure and swapping, which it is
+built to prevent, were **not** measured yet; see
+[what was not measured](docs/BENCHMARKS.md#not-measured).
 
 ## Install
 
@@ -21,29 +79,8 @@ Needs Python 3.11 or newer and nothing else.
 pipx install git+https://github.com/Wh-tjsxi/CPUPlumber
 ```
 
-## When to use it
-
-- Several coding agents (Claude Code, Codex, Cursor and others) or git worktrees
-  run builds and tests on one laptop, workstation or server.
-- Your machine runs out of memory or swaps when heavy commands overlap.
-- One at a time is too slow, and a fixed number of slots is wrong because the
-  jobs differ in size.
-- Some jobs share one thing, such as a phone, a port or a licence.
-
-## When to use something else
-
-- You want agents to call a tool over MCP, or get a task handle back while a long
-  job runs: [Agent Task Queue](https://github.com/block/agent-task-queue).
-- You want logs, retries or jobs that depend on each other:
-  [qex](https://github.com/stephenc/qex) or
-  [pueue](https://github.com/Nukesor/pueue).
-- You have several machines: [Slurm](https://slurm.schedmd.com/). CPUPlumber runs
-  jobs only on the computer it is started on.
-- You need a hard memory or CPU cap, or a sandbox: containers or cgroups.
-- You use Windows. It is not supported.
-- Your commands are short and light. Run them directly.
-
-[Other tools](#other-tools) compares them.
+Not on PyPI yet. `pip install git+https://github.com/Wh-tjsxi/CPUPlumber` in a
+virtual environment works too.
 
 ## 60 seconds
 
@@ -61,9 +98,10 @@ cpuplumber history       # past jobs with wait, duration, peak memory and CPU
 The first run of a command reserves 2 GB and 1 core. CPUPlumber measures it, and
 later runs of the same command reserve what it really used plus a margin.
 
-## For coding agents
+## For AI coding agents
 
-Paste this into your project's `AGENTS.md`, `CLAUDE.md` or rules file:
+Paste this into your project's `AGENTS.md`, `CLAUDE.md` or rules file
+(Claude Code, Codex, Cursor or any agent that runs shell commands):
 
 ```md
 Run heavy commands (builds, full test suites, type checks) through the queue:
@@ -78,6 +116,65 @@ If it waits, read the reason with `cpuplumber status`. Do not go around the queu
 - **Sandboxes:** the agent must be able to write to `~/.local/state/cpuplumber`.
 - **It is voluntary.** A command started without `cpuplumber` is not held back. Its
   load still shows in the readings, so queued jobs wait for it.
+- **Machine-readable:** `cpuplumber status --json` and `cpuplumber history --json`.
+- **One worktree per agent is fine.** All agents of one user share one queue,
+  whatever folder they run in.
+
+A short summary for tools that read [llms.txt](llms.txt) is at the repository
+root. [AGENTS.md](AGENTS.md) is for agents working on CPUPlumber itself.
+
+## When to use it
+
+- Several coding agents (Claude Code, Codex, Cursor and others) or git worktrees
+  run builds and tests on one laptop, workstation or server.
+- Your machine runs out of memory or swaps when heavy commands overlap.
+- One at a time is too slow, and a fixed number of slots is wrong because the
+  jobs differ in size.
+- Some jobs share one thing, such as a phone, a port or a licence.
+- You want the computer to stay usable while that happens.
+
+## When to use something else
+
+- You want the fastest total time for pure CPU work and do not mind a slow
+  machine meanwhile: run it all at once (see [Measured](#measured)).
+- You want agents to call a tool over MCP, or get a task handle back while a long
+  job runs: [Agent Task Queue](https://github.com/block/agent-task-queue).
+- You want logs, retries or jobs that depend on each other:
+  [qex](https://github.com/stephenc/qex) or
+  [pueue](https://github.com/Nukesor/pueue).
+- You have several machines: [Slurm](https://slurm.schedmd.com/). CPUPlumber runs
+  jobs only on the computer it is started on.
+- You need a hard memory or CPU cap, or a sandbox: containers or cgroups.
+- You use Windows. It is not supported.
+- Your commands are short and light. Run them directly.
+
+## Compared with other tools
+
+Look at [qex](https://github.com/stephenc/qex) first. It is the closest, solves
+the same problem and has many more features. Rows for queue tools were read from
+each project's own pages on 13 December 2026; the rows for make, xargs, nice and
+cpulimit from their manuals and README on 22 December 2026. None of them was run
+for this comparison.
+
+| Tool | What it does | Use it instead when |
+| --- | --- | --- |
+| [qex](https://github.com/stephenc/qex) | Queue for one machine with CPU and memory budgets, learned memory claims, priorities, locks, counted pools, time limits, retries and pipelines | You want background jobs with logs, retries, dependencies, GPUs or a single binary |
+| [Agent Task Queue](https://github.com/block/agent-task-queue) | MCP server and command line; first in, first out, with a set number of jobs per named queue | Your agents use MCP, or a set number of jobs at once is enough |
+| [pueue](https://github.com/Nukesor/pueue) | Daemon with groups, a parallel limit per group, dependencies and kept logs | You want to manage long-running tasks by hand |
+| [task-spooler](https://github.com/justanhduc/task-spooler) | Slots, dependencies and free-GPU allocation | You queue GPU jobs |
+| [nq](https://github.com/leahneukirchen/nq) | Runs jobs one after another, no daemon | One at a time is enough |
+| [GNU parallel](https://www.gnu.org/software/parallel/parallel.html) | Runs many inputs through one command; `--memfree`, `--noswap` and `--load` hold back new jobs | One script starts all the work |
+| [GNU make](https://www.gnu.org/software/make/manual/html_node/Parallel.html) `-j` / `-l` | Runs up to N recipes at once; `-l N` starts no new job while the load average is above N | One `make` owns all the work. Separate agents each running `make -j` do not see each other |
+| [xargs](https://man7.org/linux/man-pages/man1/xargs.1.html) `-P` | Runs at most N commands at once | A fixed number fits, from one script |
+| [nice](https://man7.org/linux/man-pages/man1/nice.1.html) | Starts a command at a lower scheduling priority; it still starts at once and uses all the memory it wants | You only want background work to yield the CPU |
+| [cpulimit](https://github.com/opsengine/cpulimit) | Caps one process's CPU percentage by pausing and resuming it (SIGSTOP and SIGCONT) | You want a ceiling on one known process |
+| [Slurm](https://slurm.schedmd.com/sched_config.html) | Cluster scheduler with priorities and backfill | You have a cluster |
+| CI runners ([GitHub Actions](https://docs.github.com/en/actions) and others) | Run builds and tests on other machines | The work can leave your computer |
+
+What CPUPlumber does that we did not find in qex 0.33: it admits on measured idle
+CPU rather than claims alone, reads swap-out activity on macOS too, raises the
+priority of jobs that wait, and lets a job overtake only when it should delay
+nobody ahead (by default qex lets two jobs pass).
 
 ## How it decides
 
@@ -161,26 +258,36 @@ The command's own code, or 128 plus the signal that ended it. CPUPlumber itself
 uses 124 for the time limit, 125 for a cancelled job or a queue problem, 126 and
 127 for a command that cannot run or does not exist.
 
-## Other tools
+## FAQ
 
-Look at [qex](https://github.com/stephenc/qex) first. It is the closest, solves
-the same problem and has many more features. Read from each project's own pages
-on 13 December 2026; none of them was run for this comparison.
+**Does it make my builds faster?** Not by itself. In the [measurement
+above](#measured) the first job finished twice as soon, but all six together
+took longer than starting them at once. What it buys is a usable machine and,
+by design, no overlapping memory spikes.
 
-| Tool | What it does | Use it instead when |
-| --- | --- | --- |
-| [qex](https://github.com/stephenc/qex) | Queue for one machine with CPU and memory budgets, learned memory claims, priorities, locks, counted pools, time limits, retries and pipelines | You want background jobs with logs, retries, dependencies, GPUs or a single binary |
-| [Agent Task Queue](https://github.com/block/agent-task-queue) | MCP server and command line; first in, first out, with a set number of jobs per named queue | Your agents use MCP, or a set number of jobs at once is enough |
-| [pueue](https://github.com/Nukesor/pueue) | Daemon with groups, a parallel limit per group, dependencies and kept logs | You want to manage long-running tasks by hand |
-| [task-spooler](https://github.com/justanhduc/task-spooler) | Slots, dependencies and free-GPU allocation | You queue GPU jobs |
-| [nq](https://github.com/leahneukirchen/nq) | Runs jobs one after another, no daemon | One at a time is enough |
-| [GNU parallel](https://www.gnu.org/software/parallel/parallel.html) | Runs many inputs through one command; `--memfree`, `--noswap` and `--load` hold back new jobs | One script starts all the work |
-| [Slurm](https://slurm.schedmd.com/sched_config.html) | Cluster scheduler with priorities and backfill | You have a cluster |
+**Do I need a daemon, root or a service?** No. Each `cpuplumber run` waits for
+its own turn; they coordinate through a SQLite file and kernel file locks in
+`~/.local/state/cpuplumber`.
 
-What CPUPlumber does that we did not find in qex 0.33: it admits on measured idle
-CPU rather than claims alone, reads swap-out activity on macOS too, raises the
-priority of jobs that wait, and lets a job overtake only when it should delay
-nobody ahead (by default qex lets two jobs pass).
+**What happens if I kill it, or the agent's tool times out?** A waiting job
+leaves the queue. A running job's command, and every process it started, is
+ended by a small guard process. The tests cover both.
+
+**Does it store my commands?** It stores a hash of the label and arguments, not
+the arguments, since they may hold secrets.
+
+**Does it limit a job that uses more than it reserved?** No. It is a queue, not
+a fence. Use containers or cgroups for hard limits.
+
+**Does it work inside Docker or a dev container?** It reads the host's memory and
+CPU, not the container's limits. Give `--memory` and `--cpu` for work handed to
+a container engine.
+
+**Has it been tested with Claude Code or Codex?** The agent snippet is plain
+shell, and its exit codes and waiting behaviour are covered by tests. No
+measurement of agents using it has been published yet.
+
+**Windows?** Not supported.
 
 ## Limits
 
@@ -198,11 +305,20 @@ nobody ahead (by default qex lets two jobs pass).
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young. The tests pass on macOS and Linux, but it has mostly run small
-  jobs so far, and no speed comparison has been measured.
+- It is young (0.1). The 66 tests pass on macOS and Linux with Python 3.11 and
+  3.13 in [CI](.github/workflows/tests.yml), but it has mostly run small jobs so
+  far, and only the CPU benchmark above has been measured.
 
 Planned: running jobs on other machines over ssh. It was left out to keep the
 first version small.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports with `cpuplumber status
+--json` output are the most useful.
+
+If CPUPlumber saved your laptop from five parallel builds, star the repo so
+others running AI coding agents can find it.
 
 ## License
 
