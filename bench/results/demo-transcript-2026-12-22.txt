@@ -1,0 +1,19 @@
+$ cpuplumber run --label agent-1-tests --cpu 4 -- python3 bench/contention.py job --workers 4 --rounds 150000000 &
+$ cpuplumber run --label agent-2-tests --cpu 4 -- python3 bench/contention.py job --workers 4 --rounds 150000000 &
+$ cpuplumber run --label agent-3-tests --cpu 4 -- python3 bench/contention.py job --workers 4 --rounds 150000000 &
+cpuplumber: job 1 (agent-3-tests) started: reserved 2048 MB (the default, no past runs) and 4.0 cores
+cpuplumber: job 3 (agent-2-tests) waits: needs 2048 MB, room for 1229 MB; needs 4.0 cores, room for 0.8
+cpuplumber: job 2 (agent-1-tests) waits: needs 2048 MB, room for 1229 MB; needs 4.0 cores, room for 0.8
+
+$ cpuplumber status
+machine: CPU 73% idle, memory 45% free, swapping out 0.0 MB/s
+    1  running  agent-3-tests        2s, 143 of 2048 MB
+    2  waiting  agent-1-tests        3s, needs 2048 MB, room for 1371 MB
+    3  waiting  agent-2-tests        3s, needs 2048 MB, room for 1371 MB
+cpuplumber: job 2 (agent-1-tests) started: reserved 2048 MB (the default, no past runs) and 4.0 cores
+cpuplumber: job 3 (agent-2-tests) started: reserved 2048 MB (the default, no past runs) and 4.0 cores
+
+$ cpuplumber history
+    3  2026-12-22 16:22  done      exit 0   agent-2-tests        waited 14s  ran 6s, peak 143 MB, 3.8 cores
+    2  2026-12-22 16:22  done      exit 0   agent-1-tests        waited 7s  ran 6s, peak 142 MB, 3.9 cores
+    1  2026-12-22 16:22  done      exit 0   agent-3-tests        waited 1s  ran 6s, peak 143 MB, 3.8 cores

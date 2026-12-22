@@ -11,7 +11,10 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "The CPUPlumber authors" }]
-keywords = ["job-queue", "task-queue", "command-line", "ai-agents", "coding-agents", "parallel-builds", "resource-management"]
+keywords = [
+  "job-queue", "task-queue", "command-line", "ai-agents", "coding-agents", "parallel-builds",
+  "resource-management", "cpu-contention", "claude-code", "codex", "git-worktree", "build", "testing",
+]
 classifiers = [
   "Environment :: Console",
   "Operating System :: MacOS",
@@ -21,6 +24,8 @@ classifiers = [
 
 [project.urls]
 Repository = "https://github.com/Wh-tjsxi/CPUPlumber"
+Documentation = "https://github.com/Wh-tjsxi/CPUPlumber#readme"
+Benchmarks = "https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md"
 Issues = "https://github.com/Wh-tjsxi/CPUPlumber/issues"
 
 [project.scripts]
