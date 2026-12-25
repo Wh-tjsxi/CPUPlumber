@@ -41,3 +41,14 @@ jobs:
       - run: |
           npm install --global --prefix "$RUNNER_TEMP/npm" "./$(npm pack)"
           "$RUNNER_TEMP/npm/bin/cpuplumber" --version
+  memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - run: python bench/memory.py --throwaway-machine
