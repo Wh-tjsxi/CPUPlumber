@@ -1,0 +1,39 @@
+{
+  "name": "cpuplumber",
+  "version": "0.1.0",
+  "description": "Keeps parallel builds, tests and AI coding agents from clogging one computer: a job queue that starts commands only when CPU and memory have measured room. Needs Python 3.11 or newer.",
+  "keywords": [
+    "job-queue",
+    "task-queue",
+    "command-line",
+    "ai-agents",
+    "coding-agents",
+    "parallel-builds",
+    "resource-management",
+    "cpu-contention",
+    "claude-code",
+    "codex",
+    "git-worktree",
+    "build",
+    "testing"
+  ],
+  "license": "MIT",
+  "author": "The CPUPlumber authors",
+  "homepage": "https://github.com/Wh-tjsxi/CPUPlumber#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Wh-tjsxi/CPUPlumber.git"
+  },
+  "bugs": "https://github.com/Wh-tjsxi/CPUPlumber/issues",
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "bin": {
+    "cpuplumber": "npm/cpuplumber"
+  },
+  "files": [
+    "npm/cpuplumber",
+    "src/cpuplumber/*.py"
+  ]
+}

@@ -79,7 +79,13 @@ Needs Python 3.11 or newer and nothing else.
 pipx install git+https://github.com/Wh-tjsxi/CPUPlumber
 ```
 
-Not on PyPI yet. `pip install git+https://github.com/Wh-tjsxi/CPUPlumber` in a
+With npm (it still needs Python 3.11 or newer):
+
+```sh
+npm install -g github:Wh-tjsxi/CPUPlumber
+```
+
+Not on PyPI or the npm registry yet. `pip install git+https://github.com/Wh-tjsxi/CPUPlumber` in a
 virtual environment works too.
 
 ## 60 seconds
@@ -305,7 +311,7 @@ measurement of agents using it has been published yet.
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young (0.1). The 66 tests pass on macOS and Linux with Python 3.11 and
+- It is young (0.1). The 70 tests pass on macOS and Linux with Python 3.11 and
   3.13 in [CI](.github/workflows/tests.yml), but it has mostly run small jobs so
   far, and only the CPU benchmark above has been measured.
 

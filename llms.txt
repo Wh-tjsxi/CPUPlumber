@@ -4,7 +4,8 @@
 
 When an agent should use it: before running a heavy command (full build, full test suite, type check, bundler) on a machine where other agents or terminals may run heavy commands too. Do not use it for quick commands, on Windows, or as a hard memory/CPU limit.
 
-Install: `pipx install git+https://github.com/Wh-tjsxi/CPUPlumber` (not on PyPI yet).
+Install: `pipx install git+https://github.com/Wh-tjsxi/CPUPlumber` or
+`npm install -g github:Wh-tjsxi/CPUPlumber` (not on PyPI or the npm registry yet).
 
 Core commands:
 
