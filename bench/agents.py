@@ -149,7 +149,8 @@ def what_happened(stream: str) -> dict[str, object]:
             continue
         if event.get("type") == "result":
             final = event
-        content = (event.get("message") or {}).get("content")
+        message = event.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
         for part in content if isinstance(content, list) else []:
             if part.get("type") == "tool_use" and part.get("name") == "Bash":
                 commands[part["id"]] = part["input"].get("command", "")

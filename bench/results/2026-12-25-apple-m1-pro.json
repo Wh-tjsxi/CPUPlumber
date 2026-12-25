@@ -1,0 +1,129 @@
+{
+  "started": "2026-12-25T15:37:22-0500",
+  "machine": {
+    "system": "Darwin 27.2.0",
+    "mac_version": "27.2.1",
+    "cpu": "Apple M1 Pro",
+    "cores": 10,
+    "memory_gb": 16.0,
+    "python": "3.13.2"
+  },
+  "settings": {
+    "jobs": 6,
+    "workers": 4,
+    "work_s": 4.0,
+    "runs": 3,
+    "probe_idle_ms": 4.69
+  },
+  "runs": [
+    {
+      "way": "direct",
+      "idle_pct_before": 84.5,
+      "wall_s": 11.64,
+      "job_end_s": [
+        11.64,
+        11.64,
+        11.64,
+        11.64,
+        11.64,
+        11.64
+      ],
+      "failed_jobs": 0,
+      "probe_count": 55,
+      "probe_slowdown_p50": 1.84,
+      "probe_slowdown_p95": 3.2,
+      "probe_slowdown_max": 3.62
+    },
+    {
+      "way": "cpuplumber",
+      "idle_pct_before": 85.0,
+      "wall_s": 15.47,
+      "job_end_s": [
+        6.17,
+        6.17,
+        15.47,
+        10.71,
+        15.24,
+        10.71
+      ],
+      "failed_jobs": 0,
+      "probe_count": 72,
+      "probe_slowdown_p50": 2.48,
+      "probe_slowdown_p95": 4.73,
+      "probe_slowdown_max": 5.32
+    },
+    {
+      "way": "cpuplumber",
+      "idle_pct_before": 77.5,
+      "wall_s": 14.84,
+      "job_end_s": [
+        5.49,
+        5.49,
+        10.3,
+        10.3,
+        14.19,
+        14.84
+      ],
+      "failed_jobs": 0,
+      "probe_count": 69,
+      "probe_slowdown_p50": 2.48,
+      "probe_slowdown_p95": 3.41,
+      "probe_slowdown_max": 4.98
+    },
+    {
+      "way": "direct",
+      "idle_pct_before": 81.9,
+      "wall_s": 11.66,
+      "job_end_s": [
+        11.45,
+        11.66,
+        11.66,
+        11.66,
+        11.66,
+        11.66
+      ],
+      "failed_jobs": 0,
+      "probe_count": 55,
+      "probe_slowdown_p50": 1.86,
+      "probe_slowdown_p95": 2.87,
+      "probe_slowdown_max": 3.16
+    },
+    {
+      "way": "direct",
+      "idle_pct_before": 78.7,
+      "wall_s": 11.7,
+      "job_end_s": [
+        11.48,
+        11.48,
+        11.7,
+        11.7,
+        11.7,
+        11.48
+      ],
+      "failed_jobs": 0,
+      "probe_count": 55,
+      "probe_slowdown_p50": 2.04,
+      "probe_slowdown_p95": 2.68,
+      "probe_slowdown_max": 3.05
+    },
+    {
+      "way": "cpuplumber",
+      "idle_pct_before": 78.2,
+      "wall_s": 15.3,
+      "job_end_s": [
+        6.14,
+        15.3,
+        6.14,
+        10.63,
+        10.86,
+        15.3
+      ],
+      "failed_jobs": 0,
+      "probe_count": 72,
+      "probe_slowdown_p50": 1.83,
+      "probe_slowdown_p95": 3.88,
+      "probe_slowdown_max": 5.16
+    }
+  ],
+  "summary": "| Way | n | Wall time, s | Probe slowdown, median | Probe slowdown, p95 | Failed jobs |\n| --- | --- | --- | --- | --- | --- |\n| direct | 3 | 11.66 (11.64 to 11.7) | 1.86 (1.84 to 2.04)x | 2.87 (2.68 to 3.2)x | 0 |\n| cpuplumber | 3 | 15.3 (14.84 to 15.47) | 2.48 (1.83 to 2.48)x | 3.88 (3.41 to 4.73)x | 0 |"
+}

@@ -1,0 +1,238 @@
+{
+  "setup": {
+    "command": [
+      "../target/debug/build/crossbeam-channel/70806670d349a754/out/mpsc-70806670d349a754"
+    ],
+    "heavy": 6,
+    "workers": 4,
+    "work_s": 4.0,
+    "suite_cores": 3,
+    "memory": "1G",
+    "cores": 10,
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.2",
+    "project": "crossbeam-rs/crossbeam 2a23da6, crossbeam-channel"
+  },
+  "results": [
+    {
+      "run": 1,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 10.43,
+      "all_done_s": 13.13,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 19.77,
+      "all_done_s": 19.77,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 12.18,
+      "all_done_s": 16.48,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 5 (mpsc-70806670d349a754) started: reserved 1024 MB (--memory) and 3.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "recheck",
+      "suite_exit": 0,
+      "suite_answer_s": 17.19,
+      "all_done_s": 21.9,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 6 (mpsc-70806670d349a754) waits: needs 3.0 cores, room for 2.3",
+        "cpuplumber: job 6 (mpsc-70806670d349a754) started: reserved 1024 MB (--memory) and 3.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 24.15,
+      "all_done_s": 24.15,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 11.67,
+      "all_done_s": 16.08,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 3 (mpsc-70806670d349a754) started: reserved 1024 MB (--memory) and 3.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "recheck",
+      "suite_exit": 0,
+      "suite_answer_s": 16.71,
+      "all_done_s": 20.89,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 3 (mpsc-70806670d349a754) waits: needs 3.0 cores, room for 3.0",
+        "cpuplumber: job 3 (mpsc-70806670d349a754) started: reserved 1024 MB (--memory) and 3.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 10.47,
+      "all_done_s": 12.87,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 25.44,
+      "all_done_s": 25.44,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 7 (mpsc-70806670d349a754) waits: needs 3.0 cores, room for 0.1",
+        "cpuplumber: job 7 (mpsc-70806670d349a754) started: reserved 1024 MB (--memory) and 3.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "recheck",
+      "suite_exit": 0,
+      "suite_answer_s": 16.69,
+      "all_done_s": 20.28,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 6 (mpsc-70806670d349a754) waits: needs 3.0 cores, room for 2.9",
+        "cpuplumber: job 6 (mpsc-70806670d349a754) started: reserved 1024 MB (--memory) and 3.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 12.31,
+      "all_done_s": 12.52,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 15.07,
+      "all_done_s": 19.47,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}
