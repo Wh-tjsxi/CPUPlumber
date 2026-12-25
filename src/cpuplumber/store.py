@@ -12,7 +12,7 @@ from typing import Any
 
 from cpuplumber.learning import PastRun
 from cpuplumber.machine import Counters
-from cpuplumber.planner import READINGS_IN_MEDIAN, Decision, Reading
+from cpuplumber.planner import READINGS_IN_MEDIAN, Decision, Ended, Reading
 
 SCHEMA_VERSION = 1
 LOCK_WAIT_S = 30
@@ -159,6 +159,14 @@ class Transaction:
             f"SELECT * FROM jobs WHERE state IN ({marks}) {condition} ORDER BY id DESC LIMIT ?",
             (*ENDED_STATES, *values, limit),
         ).fetchall()
+
+    def ended_since(self, at: float) -> list[Ended]:
+        rows = self.connection.execute(
+            """SELECT started_at, ended_at, average_cpu FROM jobs
+                WHERE ended_at > ? AND started_at IS NOT NULL AND average_cpu IS NOT NULL""",
+            (at,),
+        ).fetchall()
+        return [Ended(*row) for row in rows]
 
     def keep_newest(self, count: int) -> None:
         marks = ", ".join("?" for _ in ENDED_STATES)

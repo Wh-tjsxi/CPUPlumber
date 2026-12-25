@@ -49,6 +49,7 @@ def reading_between(before: Counters, after: Counters, sample_s: float) -> Readi
         swap_out_mb_per_s=swapped / MB / seconds,
         memory_total_mb=after.memory_total_mb,
         cores=after.cores,
+        since=before.at,
     )
 
 

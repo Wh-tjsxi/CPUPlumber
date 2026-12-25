@@ -49,6 +49,9 @@ then `done` with the command's own exit code.
    level for each `aging_s` it has waited, down to 0.
 2. Work out the room: measured free memory and idle CPU above the floors,
    minus what running jobs reserved and do not use yet.
+   A reading covers a stretch of time, so each CPUPlumber job counts in it only
+   for the part it was running. The CPU of a job that has ended since is given
+   back: it is free now, and it was never another program's.
 3. Take each job in order. Find the earliest moment it fits for its whole
    expected duration, given when running jobs should end and what earlier jobs
    in the order have been promised.

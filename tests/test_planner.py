@@ -4,6 +4,7 @@ import unittest
 from dataclasses import replace
 
 from cpuplumber.planner import (
+    Ended,
     Policy,
     Reading,
     Request,
@@ -11,6 +12,7 @@ from cpuplumber.planner import (
     effective_priority,
     plan,
     smoothed,
+    without_ended,
 )
 
 NOW = 1_000_000.0
@@ -150,6 +152,35 @@ class Scenarios(unittest.TestCase):
     def test_a_low_latest_reading_wins(self):
         readings = [reading(memory_free=value, at=NOW - 9 + i) for i, value in enumerate((70, 71, 20))]
         self.assertEqual(smoothed(readings, NOW, 20).memory_free_pct, 20)
+
+    def test_cpu_of_a_job_that_ended_is_given_back(self):
+        busy = replace(reading(idle=40), since=NOW - 5)
+        seen = without_ended([busy], [Ended(NOW - 50, NOW - 1, 5.0)])
+        self.assertAlmostEqual(seen[0].cpu_idle_pct, 80)
+
+    def test_an_ended_job_counts_only_for_the_time_the_reading_covers(self):
+        busy = replace(reading(idle=40), since=NOW - 5)
+        for ended in (Ended(NOW - 60, NOW - 5, 5.0), Ended(NOW + 1, NOW + 9, 5.0)):
+            self.assertEqual(without_ended([busy], [ended]), [busy])
+
+    def test_the_load_of_other_programs_still_blocks(self):
+        busy = replace(reading(idle=5), since=NOW - 5)
+        seen = without_ended([busy], [Ended(NOW - 5, NOW, 1.0)])[0]
+        self.assertAlmostEqual(seen.cpu_idle_pct, 15)
+        self.assertEqual(started(plan(NOW, [request(1, cpu=1.0)], [], seen, Policy())), [])
+
+    def test_giving_back_never_passes_an_idle_machine(self):
+        busy = replace(reading(idle=90), since=NOW - 5)
+        self.assertEqual(
+            without_ended([busy], [Ended(NOW - 9, NOW, 9.0)])[0].cpu_idle_pct, 100
+        )
+
+    def test_a_job_the_reading_saw_only_in_part_owes_the_rest(self):
+        half_seen = replace(running(9, cpu=4.0), started_at=NOW - 2, cpu_used=4.0)
+        seen = replace(reading(idle=65), since=NOW - 4)
+        decisions = plan(NOW, [request(1, cpu=3.0)], [half_seen], seen, Policy())
+        self.assertEqual(started(decisions), [])
+        self.assertIn("room for 2.0", reason_of(decisions, 1))
 
     def test_old_readings_are_ignored_after_sleep(self):
         self.assertIsNone(smoothed([reading(at=NOW - 3600)], NOW, 20))

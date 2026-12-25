@@ -92,7 +92,7 @@ def observe(transaction: Transaction, config: Config, now: float) -> planner.Rea
     fresh_s = config.policy.reading_fresh_s
     before = transaction.counters()
     readings = transaction.readings()
-    current = planner.smoothed(readings, now, fresh_s)
+    current = _current(transaction, readings, now, fresh_s)
     wait = config.sample_s if current else min(FIRST_SAMPLE_S, config.sample_s)
     if before and 0 <= now - before.at < wait:
         return current
@@ -104,7 +104,15 @@ def observe(transaction: Transaction, config: Config, now: float) -> planner.Rea
     transaction.save_reading(reading)
     if planner.under_memory_pressure(reading, config.policy):
         transaction.mark_pressure(now)
-    return planner.smoothed([*readings, reading], now, fresh_s)
+    return _current(transaction, [*readings, reading], now, fresh_s)
+
+
+def _current(
+    transaction: Transaction, readings: list[planner.Reading], now: float, fresh_s: float
+) -> planner.Reading | None:
+    starts = [reading.since for reading in readings if reading.since is not None]
+    ended = transaction.ended_since(min(starts)) if starts else []
+    return planner.smoothed(planner.without_ended(readings, ended), now, fresh_s)
 
 
 def advance(store: Store, config: Config, at_once: bool = False) -> None:
