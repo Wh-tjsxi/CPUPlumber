@@ -74,8 +74,8 @@ percentile as a win for CPUPlumber. That was wrong.
   default 25% idle floor. So the first agent got its result in about 6 s
   instead of about 13 s, and the last one waited.
 - **Total time.** Pure CPU work loses little from being shared, so running it
-  all at once finished sooner here. Lowering `cpu_idle_floor_pct` or asking for
-  fewer cores would let more run together; that was not measured.
+  all at once finished sooner here. Asking for fewer cores should let more
+  run together; that was not measured.
 
 ## A real test suite beside heavy jobs, 24 December 2026
 
@@ -91,8 +91,10 @@ median seconds until everything had finished.
 | 4 jobs of 8 cores | 24.0 | **22.3** | 22.5 | 31.3 | 24.6 |
 | Vue runs with a false failure | 1 of 9 | 0 of 9 | 0 of 9 | 0 of 9 | 0 of 9 |
 
-- **CPUPlumber was slower than a plain limit of 4 in every row.** It keeps 25% of
-  the CPU idle by default, so two 4-core jobs do not run together on 10 cores.
+- **CPUPlumber was slower than a plain limit of 4 in every row.** The 25% idle floor
+  is not the main reason. With `cpu_idle_floor_pct = 5` (n = 2 each) the small jobs
+  finished in 25.4 s instead of 31.3 s, but medium (38.8 s against 38.5 s) and large
+  jobs (30.9 s against 31.1 s) did not change.
 - **False failures were too rare here to rank the tools.** The one failure was a
   test that expects work to take under 30 ms.
 - A limit of 2 was among the fastest for big jobs and the slowest for small ones.
@@ -100,7 +102,8 @@ median seconds until everything had finished.
 - Robosled was given the same 1 GB per job as CPUPlumber. It gates memory, not
   CPU, and these jobs use little memory, so this is not the case it is built for.
 
-Raw numbers: `bench/results/2026-12-24-false-failures-*.json`.
+Raw numbers: `bench/results/2026-12-24-false-failures-*.json` and
+`bench/results/2026-12-24-idle-floor-*.json`.
 
 ```sh
 python3 bench/false_failures.py --folder PROJECT --heavy 6 --workers 4 -- TEST COMMAND
