@@ -91,6 +91,22 @@ class Answering(unittest.TestCase):
             with self.subTest(command):
                 self.assertNotIn("--ticket", self.rewritten(command))
 
+    def test_no_ticket_when_a_pipe_could_hide_that_it_is_not_finished(self):
+        for command in (
+            "npm test 2>&1 | grep FAIL",
+            "npm test 2>&1 | tail -20 | grep FAIL",
+            "npm test | wc -l",
+            "npm test 2>/dev/null | tail -20",
+            "npm test > log 2>&1 | tail -20",
+        ):
+            with self.subTest(command):
+                self.assertNotIn("--ticket", self.rewritten(command))
+
+    def test_a_pipe_that_shows_the_end_keeps_the_ticket(self):
+        for command in ("npm test 2>&1 | tail -20", "npm test |tee log | head -50", "npm test | cat"):
+            with self.subTest(command):
+                self.assertIn("--ticket", self.rewritten(command))
+
     def test_a_background_command_needs_no_ticket(self):
         self.assertNotIn("--ticket", self.rewritten("npm test", run_in_background=True))
 

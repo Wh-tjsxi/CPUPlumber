@@ -37,7 +37,7 @@ jobs:
       - run: python -m unittest discover -s tests
         env:
           PYTHONPATH: src
-      - run: python bench/soak.py --jobs 60 --seed ${{ github.run_number }}
+      - run: python bench/soak.py --jobs 150 --seed ${{ github.run_number }}
       - run: |
           npm install --global --prefix "$RUNNER_TEMP/npm" "./$(npm pack)"
           "$RUNNER_TEMP/npm/bin/cpuplumber" --version

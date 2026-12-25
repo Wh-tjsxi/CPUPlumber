@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shutil
 import signal
 import sqlite3
 import subprocess
@@ -9,6 +10,9 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from cpuplumber import tickets
 
 SOURCE = Path(__file__).parent.parent / "src"
 PATIENCE_S = 30
@@ -205,6 +209,48 @@ class Tickets(unittest.TestCase):
         self.call("run", "--ticket", "--", "echo", "secret")
         for path in (self.state / "tickets", self.state / "tickets" / "1"):
             self.assertEqual(path.stat().st_mode & 0o077, 0)
+
+
+class ClearingOldTickets(unittest.TestCase):
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.root = Path(holder.name)
+
+    def ended(self, count):
+        for number in range(1, count + 1):
+            folder = self.root / str(number)
+            folder.mkdir()
+            (folder / "exit").write_text("0")
+            os.utime(folder, (number, number))
+
+    def left(self):
+        return sorted(int(folder.name) for folder in self.root.iterdir() if folder.is_dir())
+
+    def test_the_newest_are_kept(self):
+        self.ended(tickets.FINISHED_KEPT + 2)
+        tickets._forget_old(self.root)
+        self.assertEqual(self.left(), list(range(3, tickets.FINISHED_KEPT + 3)))
+
+    def test_another_agent_may_clear_them_at_the_same_moment(self):
+        self.ended(3)
+        real = tickets.Ticket.code
+
+        def code_then_gone(ticket):
+            code = real(ticket)
+            if ticket.number == 2:
+                shutil.rmtree(ticket.folder)
+            return code
+
+        with mock.patch.object(tickets.Ticket, "code", code_then_gone):
+            tickets._forget_old(self.root)
+        self.assertEqual(self.left(), [1, 3])
+
+    def test_a_stray_file_does_no_harm(self):
+        self.ended(1)
+        (self.root / ".DS_Store").write_text("")
+        tickets._forget_old(self.root)
+        self.assertEqual(self.left(), [1])
 
 
 if __name__ == "__main__":

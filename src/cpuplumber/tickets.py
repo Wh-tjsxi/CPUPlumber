@@ -153,7 +153,13 @@ def _write(path: Path, text: str) -> None:
 
 
 def _forget_old(root: Path) -> None:
-    ended = [folder for folder in root.iterdir() if Ticket(folder).code() is not None]
-    ended.sort(key=lambda folder: folder.stat().st_mtime, reverse=True)
-    for folder in ended[FINISHED_KEPT:]:
+    ended = []
+    for folder in root.iterdir():
+        try:
+            if Ticket(folder).code() is not None:
+                ended.append((folder.stat().st_mtime, folder))
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+    ended.sort(reverse=True)
+    for _, folder in ended[FINISHED_KEPT:]:
         shutil.rmtree(folder, ignore_errors=True)

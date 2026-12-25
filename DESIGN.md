@@ -141,9 +141,11 @@ lose its place. With `run --ticket` the job does not belong to that command.
 5. The keeper holds a kernel file lock. When the lock is free and no exit code
    was saved, the job is lost and the code is 125.
 6. Output is saved in a folder only the user can read. The newest 100 ended
-   tickets are kept.
+   tickets are kept. Several agents may clear old ones at the same moment.
 7. The Claude Code hook uses tickets only when nothing after the command depends
    on its result. In `npm test | tee log && git push` the pipe would hide code 75.
+   A pipe is fine when the agent still reads "not finished yet": into `tail`,
+   `head`, `tee` or `cat`, with errors not sent elsewhere. `grep` could drop it.
 
 ## Surviving accidents
 

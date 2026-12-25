@@ -11,6 +11,7 @@ HOOK_COMMAND = "cpuplumber hook claude-code"
 LONGEST_TOOL_WAIT_MS = 600_000
 TICKET = "--ticket --wait-for 9m "
 MORE_FOLLOWS = re.compile(r"&&|\|\||;|\n|(?<![<>&])&(?![>&\d])")
+MAY_HIDE_UNFINISHED = re.compile(r">(?!&1)[^|]*\||\|(?!\s*(?:tail|head|tee|cat)\b)")
 BEFORE = r"""(?P<before>\s*(?:cd\s+(?:"[^"$`]*"|'[^']*'|[^\s;&|<>$`"']+)\s*&&\s*)?(?:[A-Za-z_]\w*=[^\s;&|<>$`"']*\s+)*)"""
 LAUNCHER = r"(?:(?:npx|bunx|pnpm\s+exec|yarn\s+exec|uv\s+run|poetry\s+run)\s+)?"
 TESTS = (
@@ -47,8 +48,9 @@ def queued(command: str, may_use_ticket: bool = False) -> str | None:
         return None
     for pattern, options in ((HEAVY_TEST, "--recheck "), (HEAVY_BUILD, "")):
         if match := pattern.match(command):
-            simple = may_use_ticket and not MORE_FOLLOWS.search(match["heavy"].strip())
-            ticket = TICKET if simple else ""
+            heavy = match["heavy"].strip()
+            hidden = MORE_FOLLOWS.search(heavy) or MAY_HIDE_UNFINISHED.search(heavy)
+            ticket = TICKET if may_use_ticket and not hidden else ""
             return f"{match['before']}cpuplumber run {ticket}{options}-- {match['heavy']}"
     return None
 

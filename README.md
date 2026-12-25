@@ -389,7 +389,7 @@ measurement of agents using it has been published yet.
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young (0.2). The 129 tests pass on macOS and Linux with Python 3.11 and
+- It is young (0.2). The 134 tests pass on macOS and Linux with Python 3.11 and
   3.13 in [CI](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/.github/workflows/tests.yml), but it has mostly run small jobs so
   far, and only the CPU benchmark above has been measured.
 
