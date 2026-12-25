@@ -68,24 +68,22 @@ brackets. Method, raw data and one-command rerun:
 answer twice as soon, but everything together finishes later. CPUPlumber is not a
 speed-up tool: beside a real test suite it was also slower than a plain limit of 4
 jobs ([numbers](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#a-real-test-suite-beside-heavy-jobs-24-december-2026)).
-Memory pressure and swapping, which it is built to prevent, were **not** measured
-yet; see [what was not measured](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#not-measured).
+
+**When memory runs out:** six jobs that need 26 GB together, on a Linux machine with
+16 GB. Started at once in a 14 GB box, the kernel killed 3 of 6. Through CPUPlumber
+all 6 finished, also when each job claimed a tenth of its real size and was marked
+`--restartable`
+([one run each](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#when-memory-really-runs-out-25-december-2026)).
 
 ## Install
 
 Needs Python 3.11 or newer and nothing else.
 
 ```sh
-pipx install cpuplumber      # or: uv tool install cpuplumber
-```
-
-With npm (it still needs Python 3.11 or newer):
-
-```sh
 npm install -g cpuplumber
 ```
 
-The newest code, before a release: `pipx install git+https://github.com/Wh-tjsxi/CPUPlumber`.
+Without npm: `pipx install git+https://github.com/Wh-tjsxi/CPUPlumber` installs the newest code.
 
 ## 60 seconds
 
@@ -131,6 +129,13 @@ run once more, alone, and that run's exit code is the answer.
 In [a check with known answers](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#is-the-verdict-right) the result was
 right in 25 of 25 runs, all of them clear-cut cases.
 
+**With real agents:** four Claude Code agents at once each had to fix one bug in a
+small project made for this test, with a tight time limit. In two rounds without
+CPUPlumber all 8 agents saw a false "too slow" failure, and 6 of them rewrote correct
+code because of it. With the hook none did. All 16 fixed the real bug. The price was
+time: a median of 58 s for each agent instead of 27 s
+([details](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#real-claude-code-agents-25-december-2026)).
+
 This is evidence, not proof: a test that passes the second time may be flaky for
 another reason. Use `--recheck` only for commands that are safe to run twice. A
 run of about a second or less is too short to judge. The rules are in
@@ -147,7 +152,8 @@ cpuplumber setup --remove   # takes it out again
 ```
 
 The hook puts `cpuplumber run` in front of common test and build commands, with
-`--recheck` for tests, and gives them the longest time limit, 10 minutes. It
+`--recheck` for tests, and gives them the longest time limit, 10 minutes. It finds them
+after other commands too, as in `ls; npm test`, but queues only the first one in a line. It
 leaves everything else alone and approves nothing: your permission rules are
 applied to the new command. A rule written for `npm test` does not match
 `cpuplumber run --recheck -- npm test`, so check your allow and deny rules.
@@ -203,8 +209,8 @@ root. [AGENTS.md](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/AGENTS.md) is
   jobs only on the computer it is started on.
 - Memory is your only problem: [Robosled](https://github.com/robosled/robosled)
   has measured stopping and restarting jobs on real projects. CPUPlumber does it
-  only for jobs marked `--restartable`, and it was tested only with simulated
-  readings, not on a machine that really ran out.
+  only for jobs marked `--restartable`, and it was measured only with jobs made to
+  fill memory.
 - Your jobs are all about the same size: a plain limit on how many run at once is
   simpler.
 - You need a hard memory or CPU cap, or a sandbox: containers or cgroups.
@@ -356,9 +362,10 @@ a fence. Use containers or cgroups for hard limits.
 CPU, not the container's limits. Give `--memory` and `--cpu` for work handed to
 a container engine.
 
-**Has it been tested with Claude Code or Codex?** The agent snippet is plain
-shell, and its exit codes and waiting behaviour are covered by tests. No
-measurement of agents using it has been published yet.
+**Has it been tested with Claude Code or Codex?** With Claude Code, yes: [real
+agents](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#real-claude-code-agents-25-december-2026)
+used the hook, and each time a job was not finished they waited for it instead of
+starting it again. Codex and others have not been tried.
 
 **Windows?** Not supported.
 
@@ -389,9 +396,10 @@ measurement of agents using it has been published yet.
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young (0.3). The 134 tests pass on macOS and Linux with Python 3.11 and
+- It is young (0.3). The 138 tests pass on macOS and Linux with Python 3.11 and
   3.13 in [CI](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/.github/workflows/tests.yml), but it has mostly run small jobs so
-  far, and only the CPU benchmark above has been measured.
+  far. Two real test suites, in Python and Rust, passed however they were started, so a
+  queue brought them no benefit.
 
 Planned: running jobs on other machines over ssh. It was left out to keep the
 first version small.

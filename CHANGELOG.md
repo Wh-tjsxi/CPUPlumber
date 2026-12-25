@@ -7,6 +7,9 @@ commands, as in `ls; npm test`. Real agents often write that.
 
 A job that may start but has not yet is shown as "about to start".
 
+Added `bench/agents.py` (real Claude Code agents), `bench/memory.py` (a machine that
+really runs out of memory, also in CI) and results for Python, Rust and Go projects.
+
 ## 0.3.0 (2026-12-25)
 
 Added `run --ticket` and `wait`. The job goes on when an agent's tool cuts the
