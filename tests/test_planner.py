@@ -10,6 +10,7 @@ from cpuplumber.planner import (
     Request,
     Running,
     effective_priority,
+    job_to_stop,
     plan,
     smoothed,
     without_ended,
@@ -184,6 +185,30 @@ class Scenarios(unittest.TestCase):
 
     def test_old_readings_are_ignored_after_sleep(self):
         self.assertIsNone(smoothed([reading(at=NOW - 3600)], NOW, 20))
+
+
+class RunningOutOfMemory(unittest.TestCase):
+    short = replace(reading(memory_free=10, swap=50), since=NOW - 5)
+    jobs = [replace(running(i), started_at=NOW - 100 + i) for i in (1, 2, 3)]
+
+    def stop(self, seen=short, jobs=jobs, restartable=(1, 2), stopped_at=0.0):
+        return job_to_stop(jobs, set(restartable), seen, stopped_at, Policy())
+
+    def test_the_newest_restartable_job_is_stopped(self):
+        self.assertEqual(self.stop(), 2)
+        self.assertIsNone(self.stop(restartable=()))
+
+    def test_low_memory_or_swapping_alone_stops_nothing(self):
+        self.assertIsNone(self.stop(seen=reading(memory_free=10)))
+        self.assertIsNone(self.stop(seen=reading(memory_free=20, swap=50)))
+        self.assertIsNone(self.stop(seen=None))
+
+    def test_the_only_running_job_is_left_alone(self):
+        self.assertIsNone(self.stop(jobs=self.jobs[:1]))
+
+    def test_the_next_stop_waits_for_a_reading_that_began_after_the_last(self):
+        self.assertIsNone(self.stop(stopped_at=NOW - 3))
+        self.assertEqual(self.stop(stopped_at=NOW - 6), 2)
 
 
 class GeneratedQueue:

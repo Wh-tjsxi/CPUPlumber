@@ -18,7 +18,7 @@ SCHEMA_VERSION = 1
 LOCK_WAIT_S = 30
 RUNS_LEARNED_FROM = 20
 LIVE_STATES = ("waiting", "granted", "running")
-ENDED_STATES = ("done", "timed_out", "over_memory", "cancelled", "lost")
+ENDED_STATES = ("done", "timed_out", "over_memory", "displaced", "cancelled", "lost")
 SCHEMA = (
     """CREATE TABLE jobs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,

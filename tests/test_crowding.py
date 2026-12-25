@@ -19,6 +19,9 @@ class Crowding(unittest.TestCase):
     def test_a_job_that_fills_the_cpu_by_itself_is_not_crowded(self):
         self.assertFalse(judge([sample(idle=0, own=9.5)]).crowded)
 
+    def test_a_job_alone_on_a_full_machine_is_not_told_there_was_room(self):
+        self.assertIn("no other program crowded", judge([sample(idle=0, own=9.5)]).describe())
+
     def test_unseen_children_count_as_the_jobs_own_use(self):
         self.assertTrue(judge([sample(idle=0, own=2)]).crowded)
         self.assertFalse(judge([sample(idle=0, own=2)], unseen_own_cpu=7).crowded)

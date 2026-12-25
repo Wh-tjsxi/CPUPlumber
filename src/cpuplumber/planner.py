@@ -146,6 +146,26 @@ def under_memory_pressure(reading: Reading, policy: Policy) -> bool:
     )
 
 
+def job_to_stop(
+    running: list[Running],
+    restartable: set[int],
+    reading: Reading | None,
+    stopped_at: float,
+    policy: Policy,
+) -> int | None:
+    if reading is None or len(running) < 2:
+        return None
+    began = reading.at if reading.since is None else reading.since
+    danger = (
+        reading.memory_free_pct < policy.memory_free_floor_pct / 2
+        and reading.swap_out_mb_per_s > policy.max_swap_out_mb_per_s
+    )
+    if not danger or began < stopped_at:
+        return None
+    candidates = [job for job in running if job.id in restartable]
+    return max(candidates, key=lambda job: (job.started_at, job.id)).id if candidates else None
+
+
 def blocked_machine_reason(reading: Reading | None, policy: Policy) -> str | None:
     if reading is None:
         return "no fresh reading of the machine yet"

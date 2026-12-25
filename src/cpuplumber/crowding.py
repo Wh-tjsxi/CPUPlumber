@@ -47,7 +47,7 @@ class Crowding:
             )
         if self.swap_share >= CROWDED_FROM_SHARE:
             causes.append(f"the machine was swapping for {self.swap_share:.0%} of the run")
-        return " and ".join(causes) or "the machine had room during the run"
+        return " and ".join(causes) or "no other program crowded the machine during the run"
 
 
 def judge(samples: list[Sample], unseen_own_cpu: float = 0.0) -> Crowding | None:

@@ -23,6 +23,8 @@ from cpuplumber.scheduler import (
     advance,
     ask_for_plan,
     end_leftovers,
+    mark_restartable,
+    must_give_way,
     needs_of,
     observe,
 )
@@ -40,8 +42,13 @@ QUEUE_ERROR_CODE = 125
 CANNOT_RUN_CODE = 126
 NOT_FOUND_CODE = 127
 OVER_MEMORY_CODE = 137
+MOST_RESTARTS = 3
 PASSED_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT)
 GO = b"g"
+ENDINGS = {
+    "cancelled": "cancelled; ending it",
+    "displaced": "stopped because memory ran out; it goes back into the queue",
+}
 
 
 @dataclass(frozen=True)
@@ -57,6 +64,7 @@ class Order:
     quiet: bool = False
     memory_limit_mb: float | None = None
     recheck: bool = False
+    restartable: bool = False
 
 
 @dataclass(frozen=True)
@@ -64,6 +72,7 @@ class Outcome:
     code: int
     failed_by_itself: bool = False
     crowding: Crowding | None = None
+    displaced: bool = False
 
     @property
     def suspect(self) -> bool:
@@ -109,10 +118,10 @@ def run(order: Order, store: Store, config_file: ConfigFile) -> int:
         return CANNOT_RUN_CODE if exists else NOT_FOUND_CODE
     check_uses(order.uses, config_file.current.policy.resources)
     signals = Signals()
-    first = _queue_and_run(order, store, config_file, signals)
+    first = _run_until_it_ends(order, store, config_file, signals)
     if not (order.recheck and first.suspect):
         return first.code
-    again = _queue_and_run(replace(order, alone=True), store, config_file, signals)
+    again = _run_until_it_ends(replace(order, alone=True), store, config_file, signals)
     if again.code == 0 and not order.quiet:
         print(
             "cpuplumber: passed when run alone: the first failure did not repeat, so suspect "
@@ -122,8 +131,21 @@ def run(order: Order, store: Store, config_file: ConfigFile) -> int:
     return again.code
 
 
-def _queue_and_run(
+def _run_until_it_ends(
     order: Order, store: Store, config_file: ConfigFile, signals: Signals
+) -> Outcome:
+    queued_at = time.time()
+    for restarts in range(MOST_RESTARTS + 1):
+        may_stop = order.restartable and restarts < MOST_RESTARTS
+        attempt = replace(order, restartable=may_stop)
+        outcome = _queue_and_run(attempt, store, config_file, signals, queued_at)
+        if not outcome.displaced:
+            break
+    return outcome
+
+
+def _queue_and_run(
+    order: Order, store: Store, config_file: ConfigFile, signals: Signals, queued_at: float
 ) -> Outcome:
     label = order.label or Path(order.command[0]).name
     now = time.time()
@@ -139,10 +161,12 @@ def _queue_and_run(
                 "asked_time_limit_s": order.time_limit_s,
                 "asked_uses": json.dumps(order.uses),
                 "asked_alone": order.alone,
-                "queued_at": now,
+                "queued_at": queued_at,
                 "seen_at": now,
             }
         )
+        if order.restartable:
+            mark_restartable(transaction, job_id)
         ask_for_plan(transaction)
     waiter = _Waiter(job_id, label, order.quiet, store, config_file, signals)
     try:
@@ -304,9 +328,9 @@ class _Supervisor:
                 self.waiter.say(f"ran past its {limit:g} s limit; ending it")
                 self._stop("timed_out")
                 break
-            if self._check_in():
-                self.waiter.say("cancelled; ending it")
-                self._stop("cancelled")
+            if ending := self._check_in():
+                self.waiter.say(ENDINGS[ending])
+                self._stop(ending)
                 break
             if self.memory_limit_mb and self.memory_mb > self.memory_limit_mb:
                 self.waiter.say(
@@ -379,7 +403,7 @@ class _Supervisor:
             self._reap()
             self.waiter.signals.wait(0.05)
 
-    def _check_in(self) -> bool:
+    def _check_in(self) -> str | None:
         sample_s = min(self._config().sample_s, (time.monotonic() - self.started) / 2 + 0.2)
         if self.memory_limit_mb:
             sample_s = min(sample_s, RUNNING_CHECK_EVERY_S)
@@ -390,11 +414,16 @@ class _Supervisor:
             with self.store.transaction() as transaction:
                 if changes:
                     transaction.update(self.job_id, ("running",), **changes)
-                observe(transaction, self._config(), time.time())
+                now = time.time()
+                reading = observe(transaction, self._config(), now)
                 job = transaction.job(self.job_id)
-                return bool(job and job["cancel_asked"])
+                if job and job["cancel_asked"]:
+                    return "cancelled"
+                if must_give_way(transaction, self._config(), reading, self.job_id, now):
+                    return "displaced"
+                return None
         except sqlite3.Error:
-            return False
+            return None
 
     def _sample(self) -> dict[str, object]:
         now = time.monotonic()
@@ -475,7 +504,8 @@ class _Supervisor:
             self.waiter.say(f"could not save its result: {error}")
         if verdict:
             self.waiter.say(verdict)
-        return Outcome(code, failed_by_itself, crowding)
+        displaced = self.state == "displaced" and not self.interrupted
+        return Outcome(code, failed_by_itself, crowding, displaced)
 
 
 def _command_process(command: list[str], job_id: int, go_reader: int) -> NoReturn:

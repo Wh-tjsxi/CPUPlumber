@@ -60,6 +60,10 @@ def _parser() -> argparse.ArgumentParser:
         "--memory-limit", type=_memory_mb, metavar="SIZE", help="end the job when it holds more"
     )
     running.add_argument(
+        "--restartable", action="store_true",
+        help="safe to stop and run again when memory runs out",
+    )
+    running.add_argument(
         "--recheck", action="store_true",
         help="if it fails while other programs crowd the machine, run it once more alone",
     )
@@ -143,6 +147,7 @@ def _run(options: argparse.Namespace) -> int:
         quiet=options.quiet,
         memory_limit_mb=options.memory_limit,
         recheck=options.recheck,
+        restartable=options.restartable,
     )
     return run(order, Store(state_dir()), ConfigFile(config_path()))
 

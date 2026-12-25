@@ -13,7 +13,7 @@ PATIENCE_S = 30
 CONFIG = """
 [machine]
 cpu_idle_floor_pct = 0
-memory_free_floor_pct = 0
+memory_free_floor_pct = 1
 max_swap_out_mb_per_s = 1000000
 sample_s = 0.5
 [queue]
@@ -31,6 +31,13 @@ PROGRAM = (
 )
 BUSY = PROGRAM.format(share=1)
 CALM = PROGRAM.format(share=0)
+SHORT_OF_MEMORY = (
+    "import sys, time\n"
+    "from cpuplumber import cli, runner\n"
+    "from cpuplumber.planner import Reading\n"
+    "runner.observe = lambda *_: Reading(time.time(), 90, 0, 1e9, 16000, 10)\n"
+    "sys.exit(cli.main())\n"
+)
 
 
 class Recheck(unittest.TestCase):
@@ -78,7 +85,7 @@ class Recheck(unittest.TestCase):
     def test_a_failure_with_room_is_not_run_again(self):
         result = self.call(CALM, "run", "--recheck", "--", *self.fails_once())
         self.assertEqual(result.returncode, 3)
-        self.assertIn("the machine had room", result.stderr)
+        self.assertIn("no other program crowded", result.stderr)
         self.assertEqual(len(self.ended()), 1)
 
     def test_without_the_option_a_crowded_failure_is_only_explained(self):
@@ -121,6 +128,44 @@ class Recheck(unittest.TestCase):
         self.assertEqual(result.returncode, 137, result.stderr)
         self.assertIn("100 MB limit", result.stderr)
         self.assertEqual([job["state"] for job in self.ended()], ["over_memory"])
+
+    def start(self, program, *arguments):
+        process = subprocess.Popen(
+            [sys.executable, "-c", program, *arguments],
+            env=self.environment,
+            stdin=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        self.addCleanup(process.wait)
+        self.addCleanup(process.terminate)
+        return process
+
+    def until_written(self, path):
+        deadline = time.monotonic() + PATIENCE_S
+        while not path.exists():
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.05)
+
+    def test_a_restartable_job_gives_way_and_still_finishes(self):
+        first, log = self.folder / "first", self.folder / "log"
+        self.start(CALM, "run", "--", "sh", "-c", f"touch {first}; exec sleep 60")
+        self.until_written(first)
+        result = self.call(
+            SHORT_OF_MEMORY, "run", "--restartable", "--", "sh", "-c", f"echo x >> {log}; sleep 2.5"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(log.read_text().split()), 4)
+        jobs = self.ended()
+        self.assertEqual([job["state"] for job in jobs], ["done"] + ["displaced"] * 3)
+        self.assertEqual(len({job["queued_at"] for job in jobs}), 1)
+
+    def test_a_job_not_marked_restartable_is_never_stopped_for_memory(self):
+        first = self.folder / "first"
+        self.start(CALM, "run", "--", "sh", "-c", f"touch {first}; exec sleep 60")
+        self.until_written(first)
+        result = self.call(SHORT_OF_MEMORY, "run", "--", "sleep", "2.5")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([job["state"] for job in self.ended()], ["done"])
 
     def test_a_job_within_its_memory_limit_is_left_alone(self):
         result = self.call(BUSY, "run", "--memory-limit", "1G", "--", "sleep", "1.5")

@@ -132,6 +132,26 @@ def ask_for_plan(transaction: Transaction) -> None:
     transaction.share("planned_at", 0.0)
 
 
+def must_give_way(
+    transaction: Transaction, config: Config, reading: planner.Reading | None, job_id: int, now: float
+) -> bool:
+    restartable = set(transaction.shared("restartable") or [])
+    if job_id not in restartable:
+        return False
+    running = [_running(job) for job in transaction.jobs("running")]
+    stopped_at = transaction.shared("displaced_at") or 0.0
+    if planner.job_to_stop(running, restartable, reading, stopped_at, config.policy) != job_id:
+        return False
+    transaction.share("displaced_at", now)
+    return True
+
+
+def mark_restartable(transaction: Transaction, job_id: int) -> None:
+    live = {job["id"] for job in transaction.jobs(*LIVE_STATES)}
+    marked = live.intersection(transaction.shared("restartable") or [])
+    transaction.share("restartable", sorted(marked | {job_id}))
+
+
 def drop_dead_jobs(transaction: Transaction, now: float) -> None:
     for job in transaction.jobs(*LIVE_STATES):
         if not transaction.owner_is_gone(job["id"]):

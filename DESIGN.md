@@ -25,6 +25,7 @@ stateDiagram-v2
     running --> done: the command ended
     running --> timed_out: the time limit passed
     running --> over_memory: the memory limit passed
+    running --> displaced: memory ran out
     waiting --> cancelled: cancel or a signal
     granted --> cancelled: cancel or a signal
     running --> cancelled: cancel
@@ -34,6 +35,7 @@ stateDiagram-v2
     done --> [*]
     timed_out --> [*]
     over_memory --> [*]
+    displaced --> [*]
     cancelled --> [*]
     lost --> [*]
 ```
@@ -77,7 +79,8 @@ Tests check each of these.
    Once a job has waited `aging_s`, a later job may start only if it fits beside
    it for good, so wrong time estimates cannot starve it.
 7. The same input gives the same plan, in whatever order the queue is listed.
-8. A command starts only after its record is saved, and at most once.
+8. A command starts only after its record is saved, and at most once for each
+   record. Only `--recheck` and `--restartable` make a second record.
 9. CPUPlumber signals only processes it started or saw descend from one it
    started, matched by pid and start time.
 
@@ -107,6 +110,20 @@ for another reason.
 With `--memory-limit`, a job whose processes together hold more than the limit
 is ended and becomes `over_memory`. It is checked about once a second, so a
 short spike can pass unseen.
+
+## When memory runs out anyway
+
+Room is measured before a start, but a job may grow later. `planner.job_to_stop`
+is a pure function that picks a job to stop.
+
+1. It acts only when free memory is below half of `memory_free_floor_pct` and the
+   machine swaps out faster than `max_swap_out_mb_per_s`.
+2. It picks the newest running job that was started with `--restartable`. It
+   never picks the only running job.
+3. After a stop, the next one needs a reading that began after it.
+4. The stopped job becomes `displaced`. The same command is queued again as a new
+   job with the old queueing time, so it keeps its place.
+5. After 3 restarts a command is no longer restartable, so it can finish.
 
 ## Surviving accidents
 
