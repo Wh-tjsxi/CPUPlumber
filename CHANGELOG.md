@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-25)
 
 Added `run --ticket` and `wait`. The job goes on when an agent's tool cuts the
 command off, and `cpuplumber wait` returns its output and exit code. The Claude Code

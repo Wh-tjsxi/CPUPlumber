@@ -1,6 +1,6 @@
 {
   "name": "cpuplumber",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Keeps parallel builds, tests and AI coding agents from clogging one computer: a job queue that starts commands only when CPU and memory have measured room. Needs Python 3.11 or newer.",
   "keywords": [
     "job-queue",
