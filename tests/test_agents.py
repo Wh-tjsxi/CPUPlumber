@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -42,6 +43,35 @@ class Rewriting(unittest.TestCase):
             with self.subTest(command):
                 self.assertEqual(queued(command), expected)
 
+    def test_a_command_after_other_commands_is_queued(self):
+        run = "cpuplumber run --recheck --"
+        for before in (
+            "ls -la; ",
+            "ls -la && ",
+            "ls -R . | head -50; ",
+            "rm -rf build && ",
+            "sed -i '' 's|a / 10|a / 100|' shop.py; uptime; ",
+            "npm run lint 2>&1 || ",
+            "echo \"it's; here\" > note.txt\n",
+            "cat > shop.py <<'EOF'\ndef one():\n    return '(;'  # $(x)\nEOF\n",
+            "cd web; export CI=1; NODE_ENV=test ",
+        ):
+            with self.subTest(before):
+                self.assertEqual(queued(f"{before}npm test 2>&1"), f"{before}{run} npm test 2>&1")
+
+    def test_the_first_heavy_command_is_queued(self):
+        for command, expected in (
+            ("npm test; ls; npm test", "cpuplumber run --recheck -- npm test; ls; npm test"),
+            ("ls; npm run build && npm test", "ls; cpuplumber run -- npm run build && npm test"),
+        ):
+            with self.subTest(command):
+                self.assertEqual(queued(command), expected)
+
+    def test_a_long_command_is_read_quickly(self):
+        began = time.perf_counter()
+        self.assertIsNone(queued("echo 'a' \"b\" | cat; " * 3000 + "echo 'open"))
+        self.assertLess(time.perf_counter() - began, 2)
+
     def test_everything_else_is_left_alone(self):
         for command in (
             "",
@@ -56,7 +86,13 @@ class Rewriting(unittest.TestCase):
             "cpuplumber run -- npm test",
             "cd $(pwd) && npm test",
             "X=$(date) npm test",
-            "rm -rf build && npm test",
+            "echo 'one; npm test'",
+            'git commit -m "one\nnpm test"',
+            "echo one # two; npm test",
+            "(cd web; npm test)",
+            "npm start & npm test",
+            "cat > run.sh <<'EOF'\nnpm test\nEOF",
+            "cat > run.sh <<EOF\nls\nnpm test\nEOF\nls",
         ):
             with self.subTest(command):
                 self.assertIsNone(queued(command))

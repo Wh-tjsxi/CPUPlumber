@@ -146,6 +146,10 @@ lose its place. With `run --ticket` the job does not belong to that command.
    on its result. In `npm test | tee log && git push` the pipe would hide code 75.
    A pipe is fine when the agent still reads "not finished yet": into `tail`,
    `head`, `tee` or `cat`, with errors not sent elsewhere. `grep` could drop it.
+8. The hook queues the first test or build command, also after other commands, as
+   in `ls; npm test`. Real agents write that often. It leaves the whole line alone
+   when it cannot tell where a command starts: after a subshell, `$(...)`, a
+   comment or a job in the background.
 
 ## Surviving accidents
 

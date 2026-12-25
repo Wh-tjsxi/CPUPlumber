@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from cpuplumber import tickets
+from cpuplumber import cli, tickets
 
 SOURCE = Path(__file__).parent.parent / "src"
 PATIENCE_S = 30
@@ -209,6 +209,14 @@ class Tickets(unittest.TestCase):
         self.call("run", "--ticket", "--", "echo", "secret")
         for path in (self.state / "tickets", self.state / "tickets" / "1"):
             self.assertEqual(path.stat().st_mode & 0o077, 0)
+
+
+class Progress(unittest.TestCase):
+    def test_a_job_that_may_start_is_not_shown_as_waiting_for_nothing(self):
+        job = {"state": "granted", "queued_at": time.time(), "started_at": None, "reason": ""}
+        with mock.patch("cpuplumber.cli.Store") as store:
+            store.return_value.transaction.return_value.__enter__.return_value.job.return_value = job
+            self.assertEqual(cli._progress(mock.Mock()), "about to start")
 
 
 class ClearingOldTickets(unittest.TestCase):
