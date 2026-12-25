@@ -167,7 +167,7 @@ def _only_known(table: dict[str, Any], known: set[str], where: str) -> None:
 
 def _numbers(
     table: dict[str, Any], allowed: dict[str, tuple[float, float]], where: str
-) -> dict[str, float]:
+) -> dict[str, Any]:
     _only_known(table, set(allowed), where)
     for name, value in table.items():
         low, high = allowed[name]

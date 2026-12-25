@@ -6,6 +6,19 @@ on:
 permissions:
   contents: read
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - run: pip install ruff==0.17.8 mypy==2.5.0
+      - run: ruff check
+      - run: mypy
   tests:
     strategy:
       fail-fast: false
@@ -24,6 +37,7 @@ jobs:
       - run: python -m unittest discover -s tests
         env:
           PYTHONPATH: src
+      - run: python bench/soak.py --jobs 60 --seed ${{ github.run_number }}
       - run: |
           npm install --global --prefix "$RUNNER_TEMP/npm" "./$(npm pack)"
           "$RUNNER_TEMP/npm/bin/cpuplumber" --version
