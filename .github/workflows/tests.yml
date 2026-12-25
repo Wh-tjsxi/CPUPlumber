@@ -51,8 +51,10 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.13"
-      - run: python bench/memory.py --throwaway-machine
-      - if: failure()
+      - run: python bench/memory.py --throwaway-machine --ways sized,undersized
+      - name: everything at once, in a box so that only its jobs are ended
         run: |
-          systemctl list-units --type=service --state=running | grep -i oom || echo "no such service"
-          sudo journalctl --since "-10 min" --no-pager | grep -iE 'oom|out of memory|killed|sigterm' | tail -40
+          sudo systemd-run --quiet --wait --pipe --uid="$USER" --working-directory="$PWD" \
+            --setenv=PATH --setenv=LD_LIBRARY_PATH \
+            -p MemoryMax=14G -p MemorySwapMax=2G -p OOMPolicy=continue \
+            "$(which python)" bench/memory.py --throwaway-machine --ways direct
