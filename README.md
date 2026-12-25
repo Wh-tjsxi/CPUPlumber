@@ -70,10 +70,11 @@ speed-up tool: beside a real test suite it was also slower than a plain limit of
 jobs ([numbers](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#a-real-test-suite-beside-heavy-jobs-24-december-2026)).
 
 **When memory runs out:** six jobs that need 26 GB together, on a Linux machine with
-16 GB. Started at once in a 14 GB box, the kernel killed 3 of 6. Through CPUPlumber
-all 6 finished, also when each job claimed a tenth of its real size and was marked
-`--restartable`
-([one run each](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#when-memory-really-runs-out-25-december-2026)).
+16 GB. Started at once in a 14 GB box, the kernel killed 3 and 4 of 6 in two runs. Through
+CPUPlumber, with the right `--memory`, all 6 finished in three of three runs. **Sizes
+matter:** when each job claimed a tenth of its real size and was marked `--restartable`,
+all 6 finished in two runs, and in the third the whole machine went down
+([details](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#when-memory-really-runs-out-25-december-2026)).
 
 ## Install
 
