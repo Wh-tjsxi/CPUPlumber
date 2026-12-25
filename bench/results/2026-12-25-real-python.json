@@ -1,0 +1,246 @@
+{
+  "setup": {
+    "command": [
+      ".venv/bin/python",
+      "-m",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "tests/test_taskgroups.py",
+      "tests/test_to_thread.py",
+      "tests/test_from_thread.py",
+      "tests/test_synchronization.py",
+      "tests/test_subprocesses.py"
+    ],
+    "heavy": 6,
+    "workers": 4,
+    "work_s": 4.0,
+    "suite_cores": 2,
+    "memory": "1G",
+    "cores": 10,
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.2",
+    "project": "agronholm/anyio ba743cf"
+  },
+  "results": [
+    {
+      "run": 1,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 29.7,
+      "all_done_s": 29.7,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 42.37,
+      "all_done_s": 42.37,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 33.48,
+      "all_done_s": 33.48,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 7 (python) waits: needs 2.0 cores, room for 1.3",
+        "cpuplumber: job 7 (python) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "recheck",
+      "suite_exit": 0,
+      "suite_answer_s": 30.45,
+      "all_done_s": 30.45,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 5 (python) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 30.4,
+      "all_done_s": 30.4,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 28.88,
+      "all_done_s": 28.88,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 7 (python) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "recheck",
+      "suite_exit": 0,
+      "suite_answer_s": 40.41,
+      "all_done_s": 40.41,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 5 (python) waits: needs 2.0 cores, room for 0.9",
+        "cpuplumber: job 5 (python) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 29.23,
+      "all_done_s": 29.23,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 29.82,
+      "all_done_s": 29.82,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 2 (python) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "recheck",
+      "suite_exit": 0,
+      "suite_answer_s": 29.22,
+      "all_done_s": 29.22,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 6 (python) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 29.13,
+      "all_done_s": 29.13,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 30.27,
+      "all_done_s": 30.27,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

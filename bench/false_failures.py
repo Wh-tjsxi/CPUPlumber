@@ -9,6 +9,7 @@ keep WORKERS processes busy with pure CPU work. Ways to start them:
   cpuplumber    everything starts through `cpuplumber run`
   cpuplumber:P  the same, with cpu_idle_floor_pct set to P
   cpuplumber:P/S  the same, with sample_s set to S as well
+  recheck       the same as cpuplumber, and the suite runs with --recheck
   robosled      everything starts through `robosled run` (give --robosled PATH)
 
 The code under test never changes, so a suite that passes alone and fails in
@@ -78,8 +79,10 @@ def wrapped(
     name, _, setting = way.partition(":")
     if name == "limit":
         return [sys.executable, __file__, "limited", str(state), setting, *command]
-    if name == "cpuplumber":
+    if name in ("cpuplumber", "recheck"):
         needs = ["--cpu", str(cores), "--memory", options.memory]
+        if name == "recheck" and command == options.command:
+            needs.append("--recheck")
         return [sys.executable, "-m", "cpuplumber", "run", *needs, "--", *command]
     if name == "robosled":
         return [options.robosled, "run", "--restart=yes", "--mem", options.memory, "--", *command]
@@ -139,13 +142,18 @@ def one_run(way: str, rounds: int, options: argparse.Namespace) -> dict[str, obj
                 if process.poll() is None:
                     process.terminate()
         text = (state / f"output-{suite_at}").read_text(errors="replace")
-        failures = [line.strip() for line in text.splitlines() if line.strip().startswith("FAIL")]
+        lines = [line.strip() for line in text.splitlines()]
+        failures = [
+            line for line in lines
+            if line.startswith(("FAIL", "--- FAIL")) or line.endswith("... FAILED")
+        ]
         return {
             "way": way,
             "suite_exit": processes[suite_at].returncode,
             "suite_answer_s": round(ended[suite_at], 2),
             "all_done_s": round(max(ended.values()), 2),
             "failed_tests": sorted(set(failures)),
+            "said": [line for line in lines if line.startswith("cpuplumber:")],
             "heavy_exits": [p.returncode for i, p in enumerate(processes) if i != suite_at],
         }
 
