@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 (2026-12-25)
+
+Fixed: the Claude Code hook did not queue a test or build command that followed other
+commands, as in `ls; npm test`. Real agents often write that.
+
+A job that may start but has not yet is shown as "about to start".
+
 ## 0.3.0 (2026-12-25)
 
 Added `run --ticket` and `wait`. The job goes on when an agent's tool cuts the
