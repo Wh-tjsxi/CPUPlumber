@@ -8,7 +8,7 @@ import sys
 import time
 from dataclasses import asdict
 
-from cpuplumber import __version__
+from cpuplumber import __version__, agents
 from cpuplumber.config import Config, ConfigError, config_path, load, state_dir
 from cpuplumber.machine import UnsupportedSystem
 from cpuplumber.planner import smoothed
@@ -85,7 +85,49 @@ def _parser() -> argparse.ArgumentParser:
     checks = config.add_subparsers(required=True, metavar="action")
     check = checks.add_parser("check", help="validate the config file and show the values in use")
     check.set_defaults(action=_check_config)
+
+    setup = actions.add_parser("setup", help="let Claude Code queue heavy commands by itself")
+    change = setup.add_mutually_exclusive_group()
+    change.add_argument("--apply", action="store_true", help="add the hook to its settings")
+    change.add_argument("--remove", action="store_true", help="take the hook out again")
+    setup.set_defaults(action=_setup)
+
+    hook = actions.add_parser("hook", help="answer a coding agent's hook call (used by setup)")
+    hook.add_argument("agent", choices=["claude-code"])
+    hook.set_defaults(action=_hook)
     return parser
+
+
+def _setup(options: argparse.Namespace) -> int:
+    path = agents.settings_path()
+    try:
+        settings = agents.read_settings(path)
+        active = agents.has_hook(settings)
+        changed = agents.without_hook(settings) if options.remove else agents.with_hook(settings)
+    except (ValueError, TypeError, AttributeError) as error:
+        raise ConfigError(f"cannot read {path}, so it was not changed: {error}") from error
+    if not (options.apply or options.remove):
+        print(f"Claude Code settings: {path}")
+        print("hook: " + ("active" if active else "not there; add it with cpuplumber setup --apply"))
+        print("It puts test and build commands into the queue. Your permission rules still apply.")
+        return 0
+    if active == options.apply:
+        print("nothing to change")
+        return 0
+    backup = agents.save_settings(path, changed)
+    print(f"changed {path}" + (f"; the old file is {backup}" if backup else ""))
+    print("restart Claude Code sessions to use it")
+    return 0
+
+
+def _hook(options: argparse.Namespace) -> int:
+    try:
+        answer = agents.answer(json.load(sys.stdin))
+    except (ValueError, TypeError, AttributeError):
+        return 0
+    if answer:
+        _print_json(answer)
+    return 0
 
 
 def _run(options: argparse.Namespace) -> int:
