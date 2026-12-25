@@ -54,7 +54,7 @@ highest run in brackets. Raw numbers:
 
 **What the newer CPU rule costs:** in 0.3.0 all six needed 28.9 s, but a small task took 1.04
 times its fastest time. Now two jobs run together, all six need 15.3 s, and that advantage is
-gone. To get the older behaviour back, set `max_jobs = 1`. The probe is an imperfect
+gone. `max_jobs = 1` runs one job at a time, small ones too. The probe is an imperfect
 measure: it is slow on an idle Mac too, as described below.
 
 ## Results of 0.3.0, 24 December 2026
