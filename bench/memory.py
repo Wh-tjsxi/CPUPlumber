@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent.parent / "src"
-WAYS = "direct,sized,undersized"
+WAYS = "sized,undersized,direct"
 MB = 1024 * 1024
 STEP_MB = 64
 LONGEST_WAY_S = 240

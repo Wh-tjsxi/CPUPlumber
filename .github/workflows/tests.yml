@@ -52,3 +52,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python bench/memory.py --throwaway-machine
+      - if: failure()
+        run: |
+          systemctl list-units --type=service --state=running | grep -i oom || echo "no such service"
+          sudo journalctl --since "-10 min" --no-pager | grep -iE 'oom|out of memory|killed|sigterm' | tail -40
