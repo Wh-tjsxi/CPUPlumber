@@ -262,8 +262,9 @@ flowchart LR
     R --> H
 ```
 
-- **Room is measured.** Nothing starts below 25% free memory, below 25% idle
-  CPU, or while the machine swaps. Load average is not used.
+- **Room is measured.** Nothing starts below 25% free memory, when other programs
+  leave less than 25% of the CPU, or while the machine swaps. Load average is not
+  used. Queued jobs share the CPU: each counts for half its cores. Memory is not shared.
 - **Big jobs get their turn.** A job moves up one level for every 15 minutes it
   waits. A small job may pass a blocked one only when, by past durations, that
   delays nobody ahead of it.
@@ -301,7 +302,7 @@ The first rule whose `match` fits the job's label applies. The label is
 
 | Section | Name | Default | Meaning |
 | --- | --- | --- | --- |
-| `machine` | `cpu_idle_floor_pct` | 25 | Start nothing when less CPU is idle |
+| `machine` | `cpu_idle_floor_pct` | 25 | Start nothing when other programs leave less CPU idle |
 | | `memory_free_floor_pct` | 25 | Start nothing when less memory is free |
 | | `max_swap_out_mb_per_s` | 1.6 | Start nothing above this swap-out rate |
 | | `max_jobs` | 0 | Most jobs at once; 0 is no limit |
@@ -389,7 +390,7 @@ measurement of agents using it has been published yet.
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young (0.3). The 134 tests pass on macOS and Linux with Python 3.11 and
+- It is young (0.3). The 138 tests pass on macOS and Linux with Python 3.11 and
   3.13 in [CI](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/.github/workflows/tests.yml), but it has mostly run small jobs so
   far, and only the CPU benchmark above has been measured.
 

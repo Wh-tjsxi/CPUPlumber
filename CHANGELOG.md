@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Queued jobs now share the CPU: each counts for half the cores it reserves or uses,
+so more of them run together. Other programs still count in full, and memory is
+never shared. To start fewer jobs at once, raise `cpu_idle_floor_pct` or set `max_jobs`.
+
 ## 0.3.0 (2026-12-25)
 
 Added `run --ticket` and `wait`. The job goes on when an agent's tool cuts the

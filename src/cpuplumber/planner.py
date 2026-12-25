@@ -11,6 +11,7 @@ JOBS = "jobs"
 EPSILON = 1e-6
 OVERDUE_GRACE_S = 60.0
 READINGS_IN_MEDIAN = 3
+SHARED_CPU = 0.5
 
 
 @dataclass(frozen=True)
@@ -114,6 +115,15 @@ def _give_back(reading: Reading, ended: list[Ended]) -> Reading:
     if reading.since is None:
         return reading
     cores = sum(job.cpu * reading.share_seen(job.started_at, job.ended_at) for job in ended)
+    return _with_cores_back(reading, cores)
+
+
+def _without_running(reading: Reading, running: list[Running]) -> Reading:
+    cores = sum((job.cpu_used or 0.0) * reading.share_seen(job.started_at) for job in running)
+    return _with_cores_back(reading, cores)
+
+
+def _with_cores_back(reading: Reading, cores: float) -> Reading:
     if cores <= 0:
         return reading
     idle = min(100.0, reading.cpu_idle_pct + 100 * cores / reading.cores)
@@ -178,7 +188,7 @@ def blocked_machine_reason(reading: Reading | None, policy: Policy) -> str | Non
         return f"the machine is swapping out {reading.swap_out_mb_per_s:.1f} MB/s"
     if reading.cpu_idle_pct < policy.cpu_idle_floor_pct:
         return (
-            f"CPU idle is {reading.cpu_idle_pct:.0f}%, "
+            f"CPU idle is {reading.cpu_idle_pct:.0f}% without queued jobs, "
             f"under the {policy.cpu_idle_floor_pct:.0f}% floor"
         )
     return None
@@ -195,6 +205,7 @@ def plan(
         requests,
         key=lambda r: (effective_priority(r, now, policy.aging_s), r.queued_at, r.id),
     )
+    reading = reading and _without_running(reading, running)
     machine_reason = blocked_machine_reason(reading, policy)
     if machine_reason is not None or reading is None:
         return [Decision(r.id, False, machine_reason or "") for r in ordered]
@@ -295,7 +306,7 @@ class _Timeline:
     def _running_slot(self, job: Running) -> _Slot:
         demand = {
             MEMORY: max(job.memory_mb, job.memory_used_mb or 0.0),
-            CPU: max(min(job.cpu, self.most_cpu), job.cpu_used or 0.0),
+            CPU: max(min(job.cpu, self.most_cpu), job.cpu_used or 0.0) * SHARED_CPU,
             JOBS: 1.0,
             **{_resource(name): float(count) for name, count in job.uses.items()},
         }
@@ -314,9 +325,8 @@ class _Timeline:
         for job, slot in zip(running, self.active, strict=False):
             unseen = job.started_at >= reading.at
             memory_used = 0.0 if unseen else job.memory_used_mb or 0.0
-            cpu_used = (job.cpu_used or 0.0) * reading.share_seen(job.started_at)
             memory_above_floor -= max(0.0, slot.demand[MEMORY] - memory_used)
-            cpu_above_floor -= max(0.0, slot.demand[CPU] - cpu_used)
+            cpu_above_floor -= slot.demand[CPU]
         room = {
             MEMORY: memory_above_floor,
             CPU: cpu_above_floor,
@@ -330,7 +340,7 @@ class _Timeline:
     def _demand(self, request: Request) -> dict[str, float]:
         return {
             MEMORY: request.memory_mb,
-            CPU: min(request.cpu, self.most_cpu),
+            CPU: min(request.cpu, self.most_cpu) * SHARED_CPU,
             JOBS: 1.0,
             **{_resource(name): float(count) for name, count in request.uses.items()},
         }
@@ -383,7 +393,7 @@ def _shortage(name: str, amount: float, room: float) -> str:
     if name == MEMORY:
         return f"needs {amount:.0f} MB, room for {room:.0f} MB"
     if name == CPU:
-        return f"needs {amount:.1f} cores, room for {room:.1f}"
+        return f"needs {amount / SHARED_CPU:.1f} cores, room for {room / SHARED_CPU:.1f}"
     if name == JOBS:
         return "max_jobs are running"
     return f"{name.removeprefix('resource:')} is in use"

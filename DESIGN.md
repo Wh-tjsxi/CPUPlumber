@@ -54,6 +54,9 @@ then `done` with the command's own exit code.
    A reading covers a stretch of time, so each CPUPlumber job counts in it only
    for the part it was running. The CPU of a job that has ended since is given
    back: it is free now, and it was never another program's.
+   CPU is shared: a CPUPlumber job counts for half the cores it reserved or uses,
+   and other programs count in full. Too little CPU makes jobs slower, too little
+   memory can stop the machine, so memory is never shared.
 3. Take each job in order. Find the earliest moment it fits for its whole
    expected duration, given when running jobs should end and what earlier jobs
    in the order have been promised.
@@ -71,7 +74,8 @@ Tests check each of these.
    before it. One exception: a job with no other CPUPlumber job beside it may
    start when it needs more than the room, as long as the machine is above its
    floors. Otherwise it would wait forever.
-2. Nothing starts without a fresh reading, below a floor, or while swapping.
+2. Nothing starts without a fresh reading, below a floor, or while swapping. The
+   CPU floor is for the load of other programs: CPUPlumber's own jobs may go below it.
 3. A named resource is never used beyond its count.
 4. A job marked `alone` never overlaps another.
 5. A started job does not delay an earlier one, by the estimates known then.

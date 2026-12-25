@@ -143,7 +143,7 @@ machines, where the verdict is harder, were not measured. Raw data:
 
 ## Correctness checks
 
-Speed aside, behaviour is checked by 134 tests (`python3 -m unittest discover -s
+Speed aside, behaviour is checked by 138 tests (`python3 -m unittest discover -s
 tests`, about a minute), run on every push on Ubuntu and macOS with Python 3.11
 and 3.13. They cover the planner's invariants in [DESIGN.md](../DESIGN.md):
 nothing starts below a floor, named resources are never over-used, `--alone`

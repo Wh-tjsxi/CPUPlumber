@@ -60,10 +60,34 @@ class Scenarios(unittest.TestCase):
         decisions = plan(NOW, [request(1, memory=3000)], [fresh], old_reading, Policy())
         self.assertEqual(started(decisions), [])
 
-    def test_cpu_is_measured_room_too(self):
-        jobs = [request(1, cpu=4.0), request(2, cpu=4.0)]
-        decisions = plan(NOW, jobs, [], reading(idle=90), Policy())
+    def busy_jobs(self, count, cpu=4.0):
+        return [
+            replace(running(90 + i, cpu=cpu, used=1000.0), cpu_used=cpu) for i in range(count)
+        ]
+
+    def test_jobs_share_the_cpu(self):
+        jobs = [request(i, cpu=4.0) for i in range(1, 5)]
+        decisions = plan(NOW, jobs, [], reading(idle=80), Policy())
+        self.assertEqual(started(decisions), [1, 2])
+        self.assertIn("needs 4.0 cores, room for 3.0", reason_of(decisions, 3))
+
+    def test_a_job_starts_beside_one_that_uses_its_cores(self):
+        decisions = plan(NOW, [request(1, cpu=4.0)], self.busy_jobs(1), reading(idle=40), Policy())
         self.assertEqual(started(decisions), [1])
+
+    def test_the_load_of_our_own_jobs_is_not_below_the_floor(self):
+        jobs, busy = [request(1, cpu=1.0), request(2, cpu=4.0)], self.busy_jobs(2)
+        decisions = plan(NOW, jobs, busy, reading(idle=5), Policy())
+        self.assertEqual(started(decisions), [1])
+        self.assertIn("cores", reason_of(decisions, 2))
+
+    def test_other_programs_count_in_full(self):
+        decisions = plan(NOW, [request(1, cpu=4.0)], self.busy_jobs(1), reading(idle=10), Policy())
+        self.assertEqual(started(decisions), [])
+
+    def test_memory_is_not_shared(self):
+        jobs = [request(i, memory=5000, cpu=1.0) for i in (1, 2)]
+        self.assertEqual(started(plan(NOW, jobs, [], reading(idle=80), Policy())), [1])
 
     def test_a_small_job_passes_a_blocked_big_one_when_it_ends_in_time(self):
         jobs = [request(1, memory=7000), request(2, memory=1000, duration=200)]
@@ -179,9 +203,10 @@ class Scenarios(unittest.TestCase):
     def test_a_job_the_reading_saw_only_in_part_owes_the_rest(self):
         half_seen = replace(running(9, cpu=4.0), started_at=NOW - 2, cpu_used=4.0)
         seen = replace(reading(idle=65), since=NOW - 4)
-        decisions = plan(NOW, [request(1, cpu=3.0)], [half_seen], seen, Policy())
+        policy = Policy(cpu_idle_floor_pct=45)
+        decisions = plan(NOW, [request(1, cpu=5.0)], [half_seen], seen, policy)
         self.assertEqual(started(decisions), [])
-        self.assertIn("room for 2.0", reason_of(decisions, 1))
+        self.assertIn("room for 4.0", reason_of(decisions, 1))
 
     def test_old_readings_are_ignored_after_sleep(self):
         self.assertIsNone(smoothed([reading(at=NOW - 3600)], NOW, 20))
@@ -277,11 +302,14 @@ class GeneratedQueue:
 
     def room(self):
         memory = 16000 * (self.reading.memory_free_pct - 25) / 100
-        cpu = 10 * (self.reading.cpu_idle_pct - 25) / 100
+        seen_jobs = [job for job in self.running if job.started_at < self.reading.at]
+        own = sum(job.cpu_used or 0 for job in seen_jobs)
+        cpu = min(10, self.reading.cpu_idle_pct / 10 + own) - 2.5
         for job in self.running:
-            seen = job.started_at < self.reading.at
-            memory -= max(0, job.memory_mb - ((job.memory_used_mb or 0) if seen else 0))
-            cpu -= max(0, min(job.cpu, 7.5) - ((job.cpu_used or 0) if seen else 0))
+            memory -= max(
+                0, job.memory_mb - ((job.memory_used_mb or 0) if job in seen_jobs else 0)
+            )
+            cpu -= max(min(job.cpu, 7.5), job.cpu_used or 0) / 2
         return memory, cpu
 
 
@@ -304,9 +332,9 @@ class Properties(unittest.TestCase):
                     crowded += 1
                     self.assertLessEqual(job.memory_mb, memory + 1e-3, f"seed {case.seed}")
                     if job.cpu:
-                        self.assertLessEqual(min(job.cpu, 7.5), cpu + 1e-3, f"seed {case.seed}")
+                        self.assertLessEqual(min(job.cpu, 7.5) / 2, cpu + 1e-3, f"seed {case.seed}")
                 memory -= job.memory_mb
-                cpu -= min(job.cpu, 7.5)
+                cpu -= min(job.cpu, 7.5) / 2
                 beside += 1
             if case.policy.max_jobs:
                 self.assertLessEqual(beside, case.policy.max_jobs, f"seed {case.seed}")
