@@ -11,6 +11,8 @@ Core commands:
 - `cpuplumber run -- <command>`: wait for room, run, return the command's exit code
 - `cpuplumber run --cpu 4 --memory 6G --priority 1 --time-limit 30m -- <command>`: state needs, urgency (0 first, 9 last), and a time limit
 - `cpuplumber run --recheck -- <test command>`: if it fails while other programs crowd the machine, run it once more alone and return that result
+- `cpuplumber run --ticket -- <command>`: the job goes on if the agent's tool cuts the command off; exit code 75 means not finished, so do not run it again
+- `cpuplumber wait <ticket>`: wait for that job and return its output and exit code
 - `cpuplumber run --memory-limit 8G -- <command>`: end the job when it holds more
 - `cpuplumber run --restartable -- <command>`: may be stopped and queued again when memory runs out
 - `cpuplumber setup [--apply|--remove]`: Claude Code hook that queues common test and build commands

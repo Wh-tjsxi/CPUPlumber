@@ -9,6 +9,7 @@ import signal
 import sqlite3
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import NoReturn
@@ -65,6 +66,7 @@ class Order:
     memory_limit_mb: float | None = None
     recheck: bool = False
     restartable: bool = False
+    on_queued: Callable[[int], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -110,7 +112,7 @@ class Signals:
 
 
 def run(order: Order, store: Store, config_file: ConfigFile) -> int:
-    if outer := _job_around_us(store):
+    if outer := job_around_us(store):
         return _run_in_place(order, outer)
     if shutil.which(order.command[0]) is None:
         exists = os.path.exists(order.command[0])
@@ -168,6 +170,8 @@ def _queue_and_run(
         if order.restartable:
             mark_restartable(transaction, job_id)
         ask_for_plan(transaction)
+    if order.on_queued:
+        order.on_queued(job_id)
     waiter = _Waiter(job_id, label, order.quiet, store, config_file, signals)
     try:
         needs = waiter.wait_for_grant()
@@ -188,7 +192,7 @@ def command_key(label: str, command: list[str]) -> str:
     return hashlib.sha256(text.encode("utf-8", "surrogateescape")).hexdigest()[:16]
 
 
-def _job_around_us(store: Store) -> Row | None:
+def job_around_us(store: Store) -> Row | None:
     outer = os.environ.get(INSIDE_JOB, "")
     if not outer.isdigit():
         return None

@@ -2,22 +2,29 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import shutil
 import sqlite3
 import sys
 import time
-from dataclasses import asdict
+from collections.abc import Callable
+from dataclasses import asdict, replace
 
-from cpuplumber import __version__, agents
+from cpuplumber import __version__, agents, tickets
 from cpuplumber.config import Config, ConfigError, config_path, load, state_dir
 from cpuplumber.machine import UnsupportedSystem
 from cpuplumber.planner import smoothed
-from cpuplumber.runner import QUEUE_ERROR_CODE, Order, run
+from cpuplumber.runner import QUEUE_ERROR_CODE, Order, job_around_us, run
 from cpuplumber.scheduler import FIRST_SAMPLE_S, ConfigFile, advance, ask_for_plan
 from cpuplumber.store import LIVE_STATES, Row, Store, StoreError
 
+UNFINISHED_CODE = 75
+INTERRUPTED_CODE = 130
+TICKET_WAIT_S = 90.0
 MEMORY_UNITS = {"": 1, "M": 1, "MB": 1, "G": 1024, "GB": 1024}
 TIME_UNITS = {"": 1, "S": 1, "M": 60, "H": 3600}
+EXPECTED_ERRORS = (ConfigError, StoreError, UnsupportedSystem, OSError, sqlite3.Error)
 SHOWN = (
     "id", "label", "state", "priority", "reason", "queued_at", "started_at", "ended_at",
     "expected_start_at", "reserved_mb", "reserved_cpu", "used_mb", "used_cpu", "peak_mb",
@@ -29,7 +36,7 @@ def main(arguments: list[str] | None = None) -> int:
     options = _parser().parse_args(arguments)
     try:
         return options.action(options)
-    except (ConfigError, StoreError, UnsupportedSystem, OSError, sqlite3.Error) as error:
+    except EXPECTED_ERRORS as error:
         print(f"cpuplumber: {error}", file=sys.stderr)
         return QUEUE_ERROR_CODE
 
@@ -67,9 +74,19 @@ def _parser() -> argparse.ArgumentParser:
         "--recheck", action="store_true",
         help="if it fails while other programs crowd the machine, run it once more alone",
     )
+    running.add_argument(
+        "--ticket", action="store_true",
+        help="keep the job going when this command is cut off; get the result with wait",
+    )
+    _add_wait_for(running)
     running.add_argument("--quiet", action="store_true", help="print nothing but the command's output")
     running.add_argument("command", nargs="+")
     running.set_defaults(action=_run)
+
+    wait = actions.add_parser("wait", help="wait for a job started with run --ticket")
+    wait.add_argument("ticket", type=int)
+    _add_wait_for(wait)
+    wait.set_defaults(action=_wait)
 
     status = actions.add_parser("status", help="show the machine, running jobs and waiting jobs")
     status.add_argument("--json", action="store_true")
@@ -100,6 +117,13 @@ def _parser() -> argparse.ArgumentParser:
     hook.add_argument("agent", choices=["claude-code"])
     hook.set_defaults(action=_hook)
     return parser
+
+
+def _add_wait_for(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--wait-for", type=_seconds, metavar="TIME", default=TICKET_WAIT_S,
+        help=f"how long to wait for a ticket's result (default {TICKET_WAIT_S:g}s)",
+    )
 
 
 def _setup(options: argparse.Namespace) -> int:
@@ -149,7 +173,90 @@ def _run(options: argparse.Namespace) -> int:
         recheck=options.recheck,
         restartable=options.restartable,
     )
-    return run(order, Store(state_dir()), ConfigFile(config_path()))
+    store = Store(state_dir())
+    if options.ticket and not job_around_us(store):
+        return _run_with_ticket(order, options.wait_for)
+    return run(order, store, ConfigFile(config_path()))
+
+
+def _run_with_ticket(order: Order, wait_s: float) -> int:
+    load(config_path())
+
+    def work(queued: Callable[[int], None]) -> int:
+        try:
+            return run(
+                replace(order, on_queued=queued), Store(state_dir()), ConfigFile(config_path())
+            )
+        except EXPECTED_ERRORS as error:
+            print(f"cpuplumber: {error}", file=sys.stderr)
+            return QUEUE_ERROR_CODE
+
+    ticket = tickets.start(state_dir(), work)
+    if ticket.number is None:
+        code = ticket.wait(TICKET_WAIT_S)
+        _show_output(ticket)
+        shutil.rmtree(ticket.folder, ignore_errors=True)
+        return QUEUE_ERROR_CODE if code is None else code
+    if not order.quiet:
+        print(
+            f"cpuplumber: ticket {ticket.number}: if this command is cut off, the job goes on; "
+            f"get its result with: cpuplumber wait {ticket.number}",
+            file=sys.stderr,
+            flush=True,
+        )
+    return _result(ticket, wait_s)
+
+
+def _wait(options: argparse.Namespace) -> int:
+    ticket = tickets.find(state_dir(), options.ticket)
+    if ticket is None:
+        print(f"cpuplumber: no ticket {options.ticket}", file=sys.stderr)
+        return QUEUE_ERROR_CODE
+    return _result(ticket, options.wait_for)
+
+
+def _result(ticket: tickets.Ticket, wait_s: float) -> int:
+    try:
+        code = ticket.wait(wait_s)
+    except KeyboardInterrupt:
+        print(
+            f"\ncpuplumber: the job goes on; cpuplumber wait {ticket.number} gets its result, "
+            f"cpuplumber cancel {ticket.number} ends it",
+            file=sys.stderr,
+        )
+        return INTERRUPTED_CODE
+    if code is None:
+        print(
+            f"cpuplumber: not finished yet ({_progress(ticket)}). This is not a failure, and "
+            f"do not run the command again. Get the result with: cpuplumber wait {ticket.number}",
+            file=sys.stderr,
+        )
+        return UNFINISHED_CODE
+    _show_output(ticket)
+    if ticket.lost:
+        print("cpuplumber: the result is lost: the process that kept it died", file=sys.stderr)
+    return code
+
+
+def _progress(ticket: tickets.Ticket) -> str:
+    with Store(state_dir()).transaction() as transaction:
+        job = transaction.job(ticket.current_job() or 0)
+    if job is None or job["state"] not in LIVE_STATES:
+        return "between two runs"
+    if job["state"] == "running":
+        return f"running for {_span(time.time() - job['started_at'])}"
+    return f"waiting for {_span(time.time() - job['queued_at'])}: {job['reason']}"
+
+
+def _show_output(ticket: tickets.Ticket) -> None:
+    try:
+        with open(ticket.output, "rb") as saved:
+            shutil.copyfileobj(saved, sys.stdout.buffer)
+        sys.stdout.flush()
+    except FileNotFoundError:
+        pass
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
 
 
 def _status(options: argparse.Namespace) -> int:
@@ -199,7 +306,9 @@ def _status_line(job: Row, now: float, config: Config) -> str:
 def _cancel(options: argparse.Namespace) -> int:
     missing = []
     with Store(state_dir()).transaction() as transaction:
-        for job_id in options.ids:
+        for asked in options.ids:
+            ticket = tickets.find(state_dir(), asked)
+            job_id = (ticket and ticket.current_job()) or asked
             waiting = transaction.update(
                 job_id,
                 ("waiting", "granted"),
@@ -208,7 +317,7 @@ def _cancel(options: argparse.Namespace) -> int:
                 reason="cancelled",
             )
             if not waiting and not transaction.update(job_id, ("running",), cancel_asked=1):
-                missing.append(job_id)
+                missing.append(asked)
         ask_for_plan(transaction)
     for job_id in missing:
         print(f"cpuplumber: no live job {job_id}", file=sys.stderr)

@@ -311,7 +311,7 @@ class _Timeline:
         cpu_above_floor = (
             reading.cores * (reading.cpu_idle_pct - self.policy.cpu_idle_floor_pct) / 100
         )
-        for job, slot in zip(running, self.active):
+        for job, slot in zip(running, self.active, strict=False):
             unseen = job.started_at >= reading.at
             memory_used = 0.0 if unseen else job.memory_used_mb or 0.0
             cpu_used = (job.cpu_used or 0.0) * reading.share_seen(job.started_at)

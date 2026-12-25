@@ -70,12 +70,52 @@ class Answering(unittest.TestCase):
         output = answer(self.call(command="npm test"))["hookSpecificOutput"]
         self.assertNotIn("permissionDecision", output)
 
+    def rewritten(self, command, **more):
+        output = answer(self.call(command=command, **more))["hookSpecificOutput"]
+        return output["updatedInput"]["command"]
+
+    def test_a_simple_command_gets_a_ticket_that_answers_before_the_time_limit(self):
+        for command in ("npm test", "cd web && npm test 2>&1 | tail -20", "npm test >&2"):
+            with self.subTest(command):
+                self.assertIn("run --ticket --wait-for 9m --recheck --", self.rewritten(command))
+
+    def test_no_ticket_when_something_after_it_depends_on_the_result(self):
+        for command in (
+            "npm test && git push",
+            "npm test | tee log && git push",
+            "npm test || echo failed",
+            "npm test; echo $?",
+            "npm test\ngit push",
+            "npm test &",
+        ):
+            with self.subTest(command):
+                self.assertNotIn("--ticket", self.rewritten(command))
+
+    def test_no_ticket_when_a_pipe_could_hide_that_it_is_not_finished(self):
+        for command in (
+            "npm test 2>&1 | grep FAIL",
+            "npm test 2>&1 | tail -20 | grep FAIL",
+            "npm test | wc -l",
+            "npm test 2>/dev/null | tail -20",
+            "npm test > log 2>&1 | tail -20",
+        ):
+            with self.subTest(command):
+                self.assertNotIn("--ticket", self.rewritten(command))
+
+    def test_a_pipe_that_shows_the_end_keeps_the_ticket(self):
+        for command in ("npm test 2>&1 | tail -20", "npm test |tee log | head -50", "npm test | cat"):
+            with self.subTest(command):
+                self.assertIn("--ticket", self.rewritten(command))
+
+    def test_a_background_command_needs_no_ticket(self):
+        self.assertNotIn("--ticket", self.rewritten("npm test", run_in_background=True))
+
     def test_other_input_is_kept_and_the_wait_is_allowed_for(self):
         output = answer(self.call(command="npm test", description="Tests", timeout=1000))
         self.assertEqual(
             output["hookSpecificOutput"]["updatedInput"],
             {
-                "command": "cpuplumber run --recheck -- npm test",
+                "command": "cpuplumber run --ticket --wait-for 9m --recheck -- npm test",
                 "description": "Tests",
                 "timeout": 600_000,
             },

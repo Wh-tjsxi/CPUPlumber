@@ -69,7 +69,9 @@ def needs_of(job: Row, transaction: Transaction, config: Config) -> Needs:
         (learned.memory_mb if learned else None, learned_from),
         (config.memory_mb, "the default, no past runs"),
     )
-    memory_mb, memory_from = next(choice for choice in memory_choices if choice[0] is not None)
+    memory_mb, memory_from = next(
+        (value, source) for value, source in memory_choices if value is not None
+    )
     limit = _first(job["asked_time_limit_s"], rule.time_limit_s, config.time_limit_s)
     duration = learned.duration_s if learned else limit or config.duration_s
     return Needs(

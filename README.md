@@ -96,9 +96,11 @@ cpuplumber run --memory 6G --cpu 4 -- ./big-build.sh # say what it needs
 cpuplumber run --time-limit 30m -- ./flaky.sh        # end it, and all it started, after 30 min
 cpuplumber run --memory-limit 8G -- pytest           # end it when it holds more than 8 GB
 cpuplumber run --recheck -- npm test                 # failed on a crowded machine? run it again alone
+cpuplumber run --ticket -- npm test                  # the job goes on even if this command is cut off
 cpuplumber run --restartable -- make docs            # may be stopped and queued again if memory runs out
 
 cpuplumber status        # the machine, what runs, what waits and why
+cpuplumber wait 12       # the result of a job started with --ticket
 cpuplumber cancel 12     # remove a waiting job or end a running one
 cpuplumber history       # past jobs with wait, duration, peak memory and CPU
 ```
@@ -155,16 +157,19 @@ into your project's `AGENTS.md`, `CLAUDE.md` or rules file:
 
 ```md
 Run heavy commands (builds, full test suites, type checks) through the queue:
-`cpuplumber run -- <command>`, and tests with `cpuplumber run --recheck -- <command>`
-Run quick commands directly. The exit code is the command's own. The command may
-wait before it starts, so run it in the background or with a long time limit.
+`cpuplumber run --ticket -- <command>`, and add `--recheck` for tests.
+Run quick commands directly. The exit code is the command's own, except 75: the job
+is not finished. Then do not run it again. Use the `cpuplumber wait` command it shows.
+Do not put `&&` or a pipe after it.
 If it waits, read the reason with `cpuplumber status`. Do not go around the queue.
 If it fails, read cpuplumber's last line before you change code: it says whether
 the machine was too crowded for the result to be trusted.
 ```
 
-- **Waiting counts towards the agent's own time limit.** If the agent's tool ends
-  `cpuplumber` while it waits, the job loses its place.
+- **Agents give up on slow commands.** With `--ticket` the job goes on and keeps its
+  place. The command answers after 90 seconds at most (`--wait-for` changes that),
+  and `cpuplumber wait` gives the rest. Without `--ticket`, a job whose command is
+  cut off is ended or loses its place.
 - **Sandboxes:** the agent must be able to write to `~/.local/state/cpuplumber`.
 - **It is voluntary.** A command started without `cpuplumber` is not held back. Its
   load still shows in the readings, so queued jobs wait for it.
@@ -366,6 +371,10 @@ measurement of agents using it has been published yet.
   daemons included. It may miss a process that detached between two samples.
 - `--memory-limit` looks about once a second and adds up the memory of all the job's
   processes, so memory they share counts more than once and a short spike can pass.
+- With `--ticket`, normal output and errors come back together, when the job has
+  ended. They are saved in `~/.local/state/cpuplumber/tickets`, which only you can
+  read. Input from a pipe does not reach the command; input from a file does.
+- A sandbox that ends every process of a command also ends a ticket's job.
 - `--restartable` is for commands that are safe to stop halfway and start again. It
   acts only while another job runs, and at most 3 times per command.
 - `--recheck` gives the second run whatever input the first one left, and the time
@@ -380,7 +389,7 @@ measurement of agents using it has been published yet.
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young (0.2). The 113 tests pass on macOS and Linux with Python 3.11 and
+- It is young (0.3). The 134 tests pass on macOS and Linux with Python 3.11 and
   3.13 in [CI](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/.github/workflows/tests.yml), but it has mostly run small jobs so
   far, and only the CPU benchmark above has been measured.
 

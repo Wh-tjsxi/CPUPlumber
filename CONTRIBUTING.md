@@ -4,6 +4,9 @@
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
+Before a pull request, also run `uvx ruff check`, `uvx mypy` and
+`python3 bench/soak.py`, which kills agents and jobs at random.
+
 The tests need no packages and take about a minute. They start only tiny jobs,
 in temporary folders.
 
