@@ -24,3 +24,6 @@ jobs:
       - run: python -m unittest discover -s tests
         env:
           PYTHONPATH: src
+      - run: |
+          npm install --global --prefix "$RUNNER_TEMP/npm" "./$(npm pack)"
+          "$RUNNER_TEMP/npm/bin/cpuplumber" --version

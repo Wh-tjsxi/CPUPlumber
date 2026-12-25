@@ -86,7 +86,7 @@ n = 3 runs each. Median, with the lowest and highest run in brackets.
 
 ## Correctness checks
 
-Speed aside, behaviour is checked by 66 tests (`python3 -m unittest discover -s
+Speed aside, behaviour is checked by 70 tests (`python3 -m unittest discover -s
 tests`, about a minute), run on every push on Ubuntu and macOS with Python 3.11
 and 3.13. They cover the planner's invariants in [DESIGN.md](../DESIGN.md):
 nothing starts below a floor, named resources are never over-used, `--alone`
