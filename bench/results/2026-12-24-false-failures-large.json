@@ -1,0 +1,261 @@
+{
+  "setup": {
+    "command": [
+      "./node_modules/.bin/vitest",
+      "run",
+      "--project",
+      "unit",
+      "--maxWorkers=4",
+      "--reporter=dot"
+    ],
+    "heavy": 4,
+    "workers": 8,
+    "work_s": 4.0,
+    "suite_cores": 4,
+    "memory": "1G",
+    "cores": 10,
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.2"
+  },
+  "results": [
+    {
+      "run": 1,
+      "way": "alone",
+      "suite_exit": 0,
+      "suite_answer_s": 8.78,
+      "all_done_s": 8.78,
+      "failed_tests": [],
+      "heavy_exits": []
+    },
+    {
+      "run": 1,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 23.22,
+      "all_done_s": 23.22,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 16.4,
+      "all_done_s": 21.95,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "limit:4",
+      "suite_exit": 0,
+      "suite_answer_s": 22.32,
+      "all_done_s": 22.32,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 26.26,
+      "all_done_s": 31.35,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "robosled",
+      "suite_exit": 0,
+      "suite_answer_s": 25.38,
+      "all_done_s": 25.38,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "direct",
+      "suite_exit": 1,
+      "suite_answer_s": 24.04,
+      "all_done_s": 24.04,
+      "failed_tests": [
+        "FAIL  |unit| packages/reactivity/__tests__/computed.spec.ts > reactivity/computed > should not lead to exponential perf cost with deeply chained computed"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 16.04,
+      "all_done_s": 22.33,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "limit:4",
+      "suite_exit": 0,
+      "suite_answer_s": 22.42,
+      "all_done_s": 22.53,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 31.3,
+      "all_done_s": 31.3,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "robosled",
+      "suite_exit": 0,
+      "suite_answer_s": 21.32,
+      "all_done_s": 22.29,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "alone",
+      "suite_exit": 0,
+      "suite_answer_s": 9.6,
+      "all_done_s": 9.6,
+      "failed_tests": [],
+      "heavy_exits": []
+    },
+    {
+      "run": 3,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 23.64,
+      "all_done_s": 23.64,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "limit:4",
+      "suite_exit": 0,
+      "suite_answer_s": 22.47,
+      "all_done_s": 22.47,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 20.86,
+      "all_done_s": 30.93,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "robosled",
+      "suite_exit": 0,
+      "suite_answer_s": 24.62,
+      "all_done_s": 24.62,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "alone",
+      "suite_exit": 0,
+      "suite_answer_s": 9.28,
+      "all_done_s": 9.28,
+      "failed_tests": [],
+      "heavy_exits": []
+    },
+    {
+      "run": 3,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 24.91,
+      "all_done_s": 24.91,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

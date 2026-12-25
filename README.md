@@ -59,17 +59,17 @@ brackets. Method, raw data and one-command rerun:
 
 | | All at once | Through CPUPlumber |
 | --- | --- | --- |
-| A small interactive task, slowdown vs idle (median) | 1.68x (1.56–2.08) | **1.05x** (1.04–1.05) |
-| Same, 95th percentile | 3.08x (2.86–3.11) | **1.98x** (1.32–2.36) |
-| First job finished | 12.6 s (12.0–13.2) | **6.2 s** (5.9–6.2) |
-| All six finished | **12.6 s** (12.4–13.4) | 29.3 s (28.8–29.5) |
+| A small task, time vs its fastest (median) | 1.63x (1.58–2.06) | **1.04x** (1.04–1.09) |
+| First job finished | 12.2 s (12.1–12.2) | **6.0 s** (6.0–6.2) |
+| All six finished | **12.4 s** (12.3–12.4) | 28.9 s (28.9–29.0) |
 | Failed jobs | 0 of 18 | 0 of 18 |
 
-**The trade:** the machine stays responsive and the first agent gets its answer
-twice as soon, but on pure CPU work everything together finishes later.
-CPUPlumber is not a speed-up tool. Memory pressure and swapping, which it is
-built to prevent, were **not** measured yet; see
-[what was not measured](docs/BENCHMARKS.md#not-measured).
+**The trade:** a small task usually runs at full speed and the first agent gets its
+answer twice as soon, but everything together finishes later. CPUPlumber is not a
+speed-up tool: beside a real test suite it was also slower than a plain limit of 4
+jobs ([numbers](docs/BENCHMARKS.md#a-real-test-suite-beside-heavy-jobs-24-december-2026)).
+Memory pressure and swapping, which it is built to prevent, were **not** measured
+yet; see [what was not measured](docs/BENCHMARKS.md#not-measured).
 
 ## Install
 
@@ -95,6 +95,9 @@ cpuplumber run -- make test                          # waits for room, then runs
 cpuplumber run --priority 1 -- ./release-check.sh    # more urgent: 0 first, 9 last
 cpuplumber run --memory 6G --cpu 4 -- ./big-build.sh # say what it needs
 cpuplumber run --time-limit 30m -- ./flaky.sh        # end it, and all it started, after 30 min
+cpuplumber run --memory-limit 8G -- pytest           # end it when it holds more than 8 GB
+cpuplumber run --recheck -- npm test                 # failed on a crowded machine? run it again alone
+cpuplumber run --restartable -- make docs            # may be stopped and queued again if memory runs out
 
 cpuplumber status        # the machine, what runs, what waits and why
 cpuplumber cancel 12     # remove a waiting job or end a running one
@@ -104,17 +107,61 @@ cpuplumber history       # past jobs with wait, duration, peak memory and CPU
 The first run of a command reserves 2 GB and 1 core. CPUPlumber measures it, and
 later runs of the same command reserve what it really used plus a margin.
 
+## Did the code break, or was the machine busy?
+
+Tests with time limits fail on a crowded machine even when the code is right, and
+a coding agent may then "fix" code that was never broken. When a command fails,
+CPUPlumber says which it looks like, from what it measured during that run:
+
+```text
+cpuplumber: job 1 (good-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores
+```
+
+or
+
+```text
+cpuplumber: job 1 (broken-calm) failed with 1; no other program crowded the machine during the run, so look at the code first
+```
+
+It tells the job's own load from everyone else's, so a test suite that fills the
+CPU by itself is not excused. With `--recheck`, a failure on a crowded machine is
+run once more, alone, and that run's exit code is the answer.
+
+In [a check with known answers](docs/BENCHMARKS.md#is-the-verdict-right) the result was
+right in 25 of 25 runs, all of them clear-cut cases.
+
+This is evidence, not proof: a test that passes the second time may be flaky for
+another reason. Use `--recheck` only for commands that are safe to run twice. A
+run of about a second or less is too short to judge. The rules are in
+[DESIGN.md](DESIGN.md#judging-a-failure).
+
 ## For AI coding agents
 
-Paste this into your project's `AGENTS.md`, `CLAUDE.md` or rules file
-(Claude Code, Codex, Cursor or any agent that runs shell commands):
+**Claude Code** can queue heavy commands by itself:
+
+```sh
+cpuplumber setup            # shows which file it would change
+cpuplumber setup --apply    # adds the hook and keeps a copy of the old settings
+cpuplumber setup --remove   # takes it out again
+```
+
+The hook puts `cpuplumber run` in front of common test and build commands, with
+`--recheck` for tests, and gives them the longest time limit, 10 minutes. It
+leaves everything else alone and approves nothing: your permission rules are
+applied to the new command. A rule written for `npm test` does not match
+`cpuplumber run --recheck -- npm test`, so check your allow and deny rules.
+
+**Any other agent** (Codex, Cursor or any that runs shell commands): paste this
+into your project's `AGENTS.md`, `CLAUDE.md` or rules file:
 
 ```md
 Run heavy commands (builds, full test suites, type checks) through the queue:
-`cpuplumber run -- <command>`
+`cpuplumber run -- <command>`, and tests with `cpuplumber run --recheck -- <command>`
 Run quick commands directly. The exit code is the command's own. The command may
 wait before it starts, so run it in the background or with a long time limit.
 If it waits, read the reason with `cpuplumber status`. Do not go around the queue.
+If it fails, read cpuplumber's last line before you change code: it says whether
+the machine was too crowded for the result to be trusted.
 ```
 
 - **Waiting counts towards the agent's own time limit.** If the agent's tool ends
@@ -150,20 +197,35 @@ root. [AGENTS.md](AGENTS.md) is for agents working on CPUPlumber itself.
   [pueue](https://github.com/Nukesor/pueue).
 - You have several machines: [Slurm](https://slurm.schedmd.com/). CPUPlumber runs
   jobs only on the computer it is started on.
+- Memory is your only problem: [Robosled](https://github.com/robosled/robosled)
+  has measured stopping and restarting jobs on real projects. CPUPlumber does it
+  only for jobs marked `--restartable`, and it was tested only with simulated
+  readings, not on a machine that really ran out.
+- Your jobs are all about the same size: a plain limit on how many run at once is
+  simpler.
 - You need a hard memory or CPU cap, or a sandbox: containers or cgroups.
 - You use Windows. It is not supported.
 - Your commands are short and light. Run them directly.
 
 ## Compared with other tools
 
-Look at [qex](https://github.com/stephenc/qex) first. It is the closest, solves
-the same problem and has many more features. Rows for queue tools were read from
-each project's own pages on 13 December 2026; the rows for make, xargs, nice and
-cpulimit from their manuals and README on 22 December 2026. None of them was run
-for this comparison.
+Look at [Robosled](https://github.com/robosled/robosled) and
+[qex](https://github.com/stephenc/qex) first. They are the closest and have more
+features. The rows from Robosled to jobq were read from the opening part of each
+README on 24 December 2026, the other queue tools from their own pages on
+13 December 2026, and make, xargs, nice and cpulimit from their manuals and README
+on 22 December 2026. Only Robosled was run, for the CPU benchmark in
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 | Tool | What it does | Use it instead when |
 | --- | --- | --- |
+| [Robosled](https://github.com/robosled/robosled) | Queue that learns each command's memory, stops and restarts jobs when memory runs out, plugin for Claude Code and Codex, other machines over ssh | Memory is the problem. Its own docs say it gates memory, not CPU |
+| [DeployOnTime](https://github.com/Moezat220/deployontime) | Queue with slots and machine checks; skips checks that already passed on a commit and marks a check flaky once it has both passed and failed on one | You want that history per commit |
+| [rigsem](https://github.com/AAyberkU/rigsem) | Reserves CPU, memory and GPU memory, learns real use, Claude Code hook | You use Windows or share a GPU |
+| [LocalRunner](https://github.com/alexpantiukhin/LocalRunner) | Broker and runners on one or many machines, plugins for Claude Code and Codex | You have several machines |
+| [agent-job-queue](https://github.com/lucidnas/agent-job-queue) | First in, first out, with a weight per job | You prefer weights you set yourself |
+| [worker-q](https://github.com/samsundar989/worker-q) | Broker for declared CPU, memory and GPU memory; jobs outlive the terminal | You run GPU training jobs |
+| [jobq](https://github.com/chrihop/jobq) | Daemon with durable queues, a command line and an MCP server | Your agents use MCP and need job handles |
 | [qex](https://github.com/stephenc/qex) | Queue for one machine with CPU and memory budgets, learned memory claims, priorities, locks, counted pools, time limits, retries and pipelines | You want background jobs with logs, retries, dependencies, GPUs or a single binary |
 | [Agent Task Queue](https://github.com/block/agent-task-queue) | MCP server and command line; first in, first out, with a set number of jobs per named queue | Your agents use MCP, or a set number of jobs at once is enough |
 | [pueue](https://github.com/Nukesor/pueue) | Daemon with groups, a parallel limit per group, dependencies and kept logs | You want to manage long-running tasks by hand |
@@ -262,7 +324,8 @@ state folder.
 
 The command's own code, or 128 plus the signal that ended it. CPUPlumber itself
 uses 124 for the time limit, 125 for a cancelled job or a queue problem, 126 and
-127 for a command that cannot run or does not exist.
+127 for a command that cannot run or does not exist, and 137 for a job ended by
+`--memory-limit`. After a `--recheck`, the code is that of the second run.
 
 ## FAQ
 
@@ -302,6 +365,13 @@ measurement of agents using it has been published yet.
   Give `--memory` and `--cpu` for those.
 - When a job ends, CPUPlumber ends every process it saw the job start, build
   daemons included. It may miss a process that detached between two samples.
+- `--memory-limit` looks about once a second and adds up the memory of all the job's
+  processes, so memory they share counts more than once and a short spike can pass.
+- `--restartable` is for commands that are safe to stop halfway and start again. It
+  acts only while another job runs, and at most 3 times per command.
+- `--recheck` gives the second run whatever input the first one left, and the time
+  of both runs counts towards your agent's own limit.
+- CPU used by very short-lived helpers may be taken for other programs' load.
 - A job never reads from the terminal. Pipes and files work as input.
 - Ctrl-Z stops `cpuplumber`, not the command.
 - Inside a job, `cpuplumber run` starts its command at once, as part of the outer
@@ -311,7 +381,7 @@ measurement of agents using it has been published yet.
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young (0.1). The 70 tests pass on macOS and Linux with Python 3.11 and
+- It is young (0.1). The 113 tests pass on macOS and Linux with Python 3.11 and
   3.13 in [CI](.github/workflows/tests.yml), but it has mostly run small jobs so
   far, and only the CPU benchmark above has been measured.
 

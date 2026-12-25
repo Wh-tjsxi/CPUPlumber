@@ -1,0 +1,15 @@
+Check of the probe in bench/contention.py, Apple M1 Pro, macOS 27.2.1, 24 December 2026.
+Numbers are probe time divided by the fastest of 20 probes run back to back.
+"idle Mac": the probe every 0.2 s for 15 s with no benchmark jobs.
+"old": commit 912b75c, "new": commit 98b487d, both through cpuplumber, 6 jobs of 4 processes.
+
+idle Mac  p50 4.93 p95 6.07 max 6.93
+old  p50 0.99 p95 1.85 max 5.81 wall 25.74 failed 0
+new  p50 0.99 p95 2.34 max 5.25 wall 28.92 failed 0
+new  p50 1.06 p95 2.33 max 5.44 wall 29.14 failed 0
+old  p50 0.99 p95 1.25 max 5.51 wall 28.24 failed 0
+old  p50 0.99 p95 3.18 max 5.71 wall 29.13 failed 0
+new  p50 0.99 p95 1.25 max 6.59 wall 28.28 failed 0
+new  p50 1.0 p95 3.24 max 6.21 wall 28.94 failed 0
+old  p50 1.0 p95 1.85 max 4.9 wall 28.69 failed 0
+idle Mac  p50 4.80 p95 6.29 max 6.59

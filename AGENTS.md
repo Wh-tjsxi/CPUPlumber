@@ -11,10 +11,14 @@ Wrap heavy commands, run quick ones directly:
 cpuplumber run -- npm run build
 cpuplumber run --cpu 4 -- pytest -n 4
 cpuplumber run --time-limit 30m -- cargo test
+cpuplumber run --recheck -- npm test
 ```
 
 - The exit code is the command's own (124 time limit, 125 cancelled or queue
-  problem, 126/127 cannot run or not found).
+  problem, 126/127 cannot run or not found, 137 over `--memory-limit`).
+- If it fails, read cpuplumber's last line before you change code. It says whether
+  the machine was too crowded for the result to be trusted. `--recheck` runs such a
+  failure once more, alone.
 - The command may wait before it starts. Run it in the background or with a long
   tool timeout; if your tool kills `cpuplumber` while it waits, the job loses its
   place.

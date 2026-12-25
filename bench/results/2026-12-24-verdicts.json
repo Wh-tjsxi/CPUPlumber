@@ -1,0 +1,263 @@
+{
+  "setup": {
+    "work_s": 3.0,
+    "slack": 1.6,
+    "crowd": 30,
+    "crowd_s": 8.0,
+    "cores": 10,
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.2"
+  },
+  "results": [
+    {
+      "run": 1,
+      "case": "good-calm",
+      "exit": 0,
+      "runs": 1,
+      "right": true,
+      "said": []
+    },
+    {
+      "run": 1,
+      "case": "good-crowded",
+      "exit": 0,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (good-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: passed when run alone: the first failure did not repeat, so suspect the busy machine or a flaky test before the code"
+      ]
+    },
+    {
+      "run": 1,
+      "case": "broken-calm",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-calm) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 1,
+      "case": "broken-crowded",
+      "exit": 1,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: job 2 (broken-crowded) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 1,
+      "case": "broken-greedy",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-greedy) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 2,
+      "case": "good-calm",
+      "exit": 0,
+      "runs": 1,
+      "right": true,
+      "said": []
+    },
+    {
+      "run": 2,
+      "case": "good-crowded",
+      "exit": 0,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (good-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: passed when run alone: the first failure did not repeat, so suspect the busy machine or a flaky test before the code"
+      ]
+    },
+    {
+      "run": 2,
+      "case": "broken-calm",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-calm) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 2,
+      "case": "broken-crowded",
+      "exit": 1,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: job 2 (broken-crowded) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 2,
+      "case": "broken-greedy",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-greedy) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 3,
+      "case": "good-calm",
+      "exit": 0,
+      "runs": 1,
+      "right": true,
+      "said": []
+    },
+    {
+      "run": 3,
+      "case": "good-crowded",
+      "exit": 0,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (good-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: passed when run alone: the first failure did not repeat, so suspect the busy machine or a flaky test before the code"
+      ]
+    },
+    {
+      "run": 3,
+      "case": "broken-calm",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-calm) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 3,
+      "case": "broken-crowded",
+      "exit": 1,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: job 2 (broken-crowded) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 3,
+      "case": "broken-greedy",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-greedy) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 4,
+      "case": "good-calm",
+      "exit": 0,
+      "runs": 1,
+      "right": true,
+      "said": []
+    },
+    {
+      "run": 4,
+      "case": "good-crowded",
+      "exit": 0,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (good-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: passed when run alone: the first failure did not repeat, so suspect the busy machine or a flaky test before the code"
+      ]
+    },
+    {
+      "run": 4,
+      "case": "broken-calm",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-calm) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 4,
+      "case": "broken-crowded",
+      "exit": 1,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: job 2 (broken-crowded) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 4,
+      "case": "broken-greedy",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-greedy) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 5,
+      "case": "good-calm",
+      "exit": 0,
+      "runs": 1,
+      "right": true,
+      "said": []
+    },
+    {
+      "run": 5,
+      "case": "good-crowded",
+      "exit": 0,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (good-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: passed when run alone: the first failure did not repeat, so suspect the busy machine or a flaky test before the code"
+      ]
+    },
+    {
+      "run": 5,
+      "case": "broken-calm",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-calm) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 5,
+      "case": "broken-crowded",
+      "exit": 1,
+      "runs": 2,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-crowded) failed with 1 while the CPU was full for 100% of the run, with other programs using 9.4 of 10 cores",
+        "cpuplumber: job 2 (broken-crowded) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    },
+    {
+      "run": 5,
+      "case": "broken-greedy",
+      "exit": 1,
+      "runs": 1,
+      "right": true,
+      "said": [
+        "cpuplumber: job 1 (broken-greedy) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ]
+    }
+  ]
+}
