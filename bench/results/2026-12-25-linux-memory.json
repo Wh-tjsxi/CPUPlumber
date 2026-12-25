@@ -1,17 +1,19 @@
 {
   "setup": {
-    "jobs": 6,
-    "size_mb": 4475,
-    "memory_mb": 15983,
-    "swap_mb": 3071,
-    "cores": 4,
-    "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
-    "python": "3.13.18",
     "cpuplumber": "0.3.1"
   },
   "results": [
     {
       "github_job": 160316490413,
+      "machine": {
+        "jobs": 6,
+        "size_mb": 4475,
+        "memory_mb": 15983,
+        "swap_mb": 3071,
+        "cores": 4,
+        "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "python": "3.13.18"
+      },
       "box": null,
       "way": "sized",
       "right": 6,
@@ -38,6 +40,15 @@
     },
     {
       "github_job": 160316490413,
+      "machine": {
+        "jobs": 6,
+        "size_mb": 4475,
+        "memory_mb": 15983,
+        "swap_mb": 3071,
+        "cores": 4,
+        "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "python": "3.13.18"
+      },
       "box": null,
       "way": "undersized",
       "right": 6,
@@ -65,6 +76,15 @@
     },
     {
       "github_job": 160316490413,
+      "machine": {
+        "jobs": 6,
+        "size_mb": 4475,
+        "memory_mb": 15983,
+        "swap_mb": 3071,
+        "cores": 4,
+        "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "python": "3.13.18"
+      },
       "box": "14 GB and 2 GB swap",
       "way": "direct",
       "right": 3,
@@ -83,6 +103,158 @@
       "most_swap_mb": 2529,
       "most_processes_at_once": 6,
       "said": []
+    },
+    {
+      "github_job": 160318127530,
+      "machine": {
+        "jobs": 6,
+        "size_mb": 4474,
+        "memory_mb": 15982,
+        "swap_mb": 3071,
+        "cores": 4,
+        "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "python": "3.13.18"
+      },
+      "box": null,
+      "way": "sized",
+      "right": 6,
+      "jobs": 6,
+      "exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ended_by_kernel": 0,
+      "seconds": 54.0,
+      "least_free_pct": 34.3,
+      "most_swap_mb": 0,
+      "most_processes_at_once": 10,
+      "said": [
+        "cpuplumber: job 2 (python) waits: needs 4474 MB, room for 1655 MB",
+        "cpuplumber: job 3 (python) waits: needs 4474 MB, room for 1655 MB",
+        "cpuplumber: job 5 (python) waits: needs 4474 MB, room for 1655 MB",
+        "cpuplumber: job 6 (python) waits: needs 4474 MB, room for 1655 MB"
+      ]
+    },
+    {
+      "github_job": 160318127530,
+      "machine": {
+        "jobs": 6,
+        "size_mb": 4474,
+        "memory_mb": 15982,
+        "swap_mb": 3071,
+        "cores": 4,
+        "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "python": "3.13.18"
+      },
+      "box": null,
+      "way": "undersized",
+      "right": 6,
+      "jobs": 6,
+      "exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ended_by_kernel": 0,
+      "seconds": 47.1,
+      "least_free_pct": 0.8,
+      "most_swap_mb": 690,
+      "most_processes_at_once": 16,
+      "said": [
+        "cpuplumber: job 4 (python) stopped because memory ran out; it goes back into the queue",
+        "cpuplumber: job 5 (python) stopped because memory ran out; it goes back into the queue",
+        "cpuplumber: job 6 (python) waits: needs 0.5 cores, room for 0.2",
+        "cpuplumber: job 7 (python) waits: memory free is 1%, under the 25% floor",
+        "cpuplumber: job 8 (python) waits: memory free is 1%, under the 25% floor"
+      ]
+    },
+    {
+      "github_job": 160318127530,
+      "machine": {
+        "jobs": 6,
+        "size_mb": 4474,
+        "memory_mb": 15982,
+        "swap_mb": 3071,
+        "cores": 4,
+        "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "python": "3.13.18"
+      },
+      "box": "14 GB and 2 GB swap",
+      "way": "direct",
+      "right": 2,
+      "jobs": 6,
+      "exits": [
+        -9,
+        0,
+        -9,
+        -9,
+        -9,
+        0
+      ],
+      "ended_by_kernel": 4,
+      "seconds": 78.3,
+      "least_free_pct": 4.9,
+      "most_swap_mb": 2507,
+      "most_processes_at_once": 6,
+      "said": []
+    },
+    {
+      "github_job": 160323934392,
+      "machine": {
+        "jobs": 6,
+        "size_mb": 4396,
+        "memory_mb": 15700,
+        "swap_mb": 3071,
+        "cores": 4,
+        "system": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
+        "python": "3.13.18"
+      },
+      "box": null,
+      "way": "sized",
+      "right": 6,
+      "jobs": 6,
+      "exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ended_by_kernel": 0,
+      "seconds": 53.0,
+      "least_free_pct": 34.5,
+      "most_swap_mb": 0,
+      "most_processes_at_once": 10,
+      "said": [
+        "cpuplumber: job 3 (python) waits: needs 4396 MB, room for 1653 MB",
+        "cpuplumber: job 4 (python) waits: needs 4396 MB, room for 1653 MB",
+        "cpuplumber: job 5 (python) waits: needs 4396 MB, room for 1653 MB",
+        "cpuplumber: job 6 (python) waits: needs 4396 MB, room for 1653 MB"
+      ]
+    },
+    {
+      "github_job": 160323934392,
+      "machine": {
+        "jobs": 6,
+        "size_mb": 4396,
+        "memory_mb": 15700,
+        "swap_mb": 3071,
+        "cores": 4,
+        "system": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
+        "python": "3.13.18"
+      },
+      "box": null,
+      "way": "undersized",
+      "right": null,
+      "ended": "the whole GitHub machine shut down about 13 s after the start, exit code 143"
     }
   ]
 }

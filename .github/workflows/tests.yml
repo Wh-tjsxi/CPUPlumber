@@ -51,10 +51,22 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.13"
-      - run: python bench/memory.py --throwaway-machine --ways sized,undersized
+      - run: python bench/memory.py --throwaway-machine --ways sized
       - name: everything at once, in a box so that only its jobs are ended
         run: |
           sudo systemd-run --quiet --wait --pipe --uid="$USER" --working-directory="$PWD" \
             --setenv=PATH --setenv=LD_LIBRARY_PATH \
             -p MemoryMax=14G -p MemorySwapMax=2G -p OOMPolicy=continue \
             "$(which python)" bench/memory.py --throwaway-machine --ways direct
+  memory-with-wrong-sizes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - run: python bench/memory.py --throwaway-machine --ways undersized

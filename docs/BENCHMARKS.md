@@ -162,18 +162,19 @@ Raw data, with every command the agents ran:
 
 [`bench/memory.py`](../bench/memory.py) starts 6 jobs that each fill 28% of the memory,
 26 GB together, on a GitHub Linux machine with 16 GB, 3 GB of swap and 4 cores. The code is
-0.3.1, one run each.
+0.3.1.
 
-| Way | Jobs that finished | Lowest free memory |
+| Way | Jobs that finished, each run | Lowest free memory |
 | --- | --- | --- |
-| At once, in a box of 14 GB and 2 GB swap | 3 of 6, the kernel killed 3 | 5% |
-| CPUPlumber, true sizes | **6 of 6** | 35% |
-| CPUPlumber, a tenth of the true size, `--restartable` | **6 of 6**, 2 stopped and run again | 0.5% |
+| At once, in a box of 14 GB and 2 GB swap | 3 of 6, 2 of 6; the kernel killed the others | 5% |
+| CPUPlumber, true sizes | **6 of 6, 6 of 6, 6 of 6** | 34% |
+| CPUPlumber, a tenth of the true size, `--restartable` | 6 of 6, 6 of 6, **machine lost** | 0.5% |
 
 - **Why a box:** at once and without one, GitHub's whole job ended in earlier tries. The log
   does not say why, so they are not counted.
-- **The third row is close to the edge.** Free memory fell under 1% before CPUPlumber
-  stopped a job. It is a safety net, not a plan: give `--memory` when you know it.
+- **`--restartable` can be too late.** Free memory fell under 1% before CPUPlumber
+  stopped a job. In the third run the whole machine shut down after about 13 seconds; the log
+  does not prove why. It is a safety net, not a plan: give `--memory` when you know it.
 - The jobs only fill memory. Real builds were not measured.
 
 This runs in [CI](../.github/workflows/tests.yml) on every pull request. Raw numbers:
