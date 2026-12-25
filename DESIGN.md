@@ -125,6 +125,26 @@ is a pure function that picks a job to stop.
    job with the old queueing time, so it keeps its place.
 5. After 3 restarts a command is no longer restartable, so it can finish.
 
+## Tickets
+
+A coding agent ends a command that takes too long, and then a waiting job would
+lose its place. With `run --ticket` the job does not belong to that command.
+
+1. A separate process, the keeper, waits, runs the command and saves its output
+   and exit code. It ends with the job, so nothing stays in the background.
+2. The number of the ticket is the number of its first job. It is shown before
+   the wait begins, so an agent that is cut off still knows it.
+3. `run --ticket` and `wait` return when the job has ended, or after
+   `--wait-for`. The code is then 75, which never means that the job passed.
+4. Only `cancel` or a signal to the job ends it. Ctrl-C ends the waiting. A
+   ticket stands for the second run of `--recheck` and `--restartable` too.
+5. The keeper holds a kernel file lock. When the lock is free and no exit code
+   was saved, the job is lost and the code is 125.
+6. Output is saved in a folder only the user can read. The newest 100 ended
+   tickets are kept.
+7. The Claude Code hook uses tickets only when nothing after the command depends
+   on its result. In `npm test | tee log && git push` the pipe would hide code 75.
+
 ## Surviving accidents
 
 | Accident | What happens |
@@ -136,6 +156,7 @@ is a pure function that picks a job to stop.
 | A runner is killed with `-9` | A small guard process sees its pipe close and ends the command's processes |
 | Runner and guard are both killed | The next `run` or `status` ends what is left of the command |
 | A killed runner, before the command started | The command waits for a go byte; it exits when the pipe closes |
+| An agent gives up on `run --ticket` | The keeper is in its own session, so the job goes on |
 | A waiter is frozen | It stops being planned for after `waiter_silent_s`; a grant it holds goes back |
 | A laptop sleeps | Old readings are ignored. Time limits do not count sleep |
 | A crash while saving | SQLite rolls back |
@@ -184,4 +205,5 @@ This tool generalises a private shell queue that ran thousands of jobs.
 - One file per concern: `planner` (decide), `learning` (estimate), `crowding`
   (judge a failure), `config`,
   `store` (SQLite), `scheduler` (one shared planning step), `machine` (readings),
-  `processes` (find and end), `runner` (wait, run, guard), `cli`.
+  `processes` (find and end), `runner` (wait, run, guard), `tickets` (outlive
+  the agent's command), `agents` (the Claude Code hook), `cli`.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Added `run --ticket` and `wait`. The job goes on when an agent's tool cuts the
+command off, and `cpuplumber wait` returns its output and exit code. The Claude Code
+hook uses it for simple commands.
+
 ## 0.2.0 (2026-12-24)
 
 Renamed from fitqueue to CPUPlumber. The command is now `cpuplumber`.

@@ -12,10 +12,13 @@ cpuplumber run -- npm run build
 cpuplumber run --cpu 4 -- pytest -n 4
 cpuplumber run --time-limit 30m -- cargo test
 cpuplumber run --recheck -- npm test
+cpuplumber run --ticket -- npm test
 ```
 
 - The exit code is the command's own (124 time limit, 125 cancelled or queue
   problem, 126/127 cannot run or not found, 137 over `--memory-limit`).
+- With `--ticket`, code 75 means the job is not finished. Do not run it again: use
+  the `cpuplumber wait` command it shows.
 - If it fails, read cpuplumber's last line before you change code. It says whether
   the machine was too crowded for the result to be trusted. `--recheck` runs such a
   failure once more, alone.
