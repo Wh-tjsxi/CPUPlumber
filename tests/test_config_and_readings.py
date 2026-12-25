@@ -73,8 +73,11 @@ class Readings(unittest.TestCase):
 
     def test_this_machine_can_be_read(self):
         first = machine.read_counters(time.time())
-        time.sleep(0.3)
-        result = reading_between(first, machine.read_counters(time.time()), 5)
+        result, deadline = None, time.monotonic() + 5
+        while result is None and time.monotonic() < deadline:
+            time.sleep(0.3)
+            result = reading_between(first, machine.read_counters(time.time()), 5)
+        self.assertIsNotNone(result)
         self.assertTrue(0 <= result.cpu_idle_pct <= 100)
         self.assertTrue(0 < result.memory_free_pct <= 100)
         self.assertGreater(result.memory_total_mb, 256)

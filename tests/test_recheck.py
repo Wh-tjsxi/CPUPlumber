@@ -151,10 +151,10 @@ class Recheck(unittest.TestCase):
         self.start(CALM, "run", "--", "sh", "-c", f"touch {first}; exec sleep 60")
         self.until_written(first)
         result = self.call(
-            SHORT_OF_MEMORY, "run", "--restartable", "--", "sh", "-c", f"echo x >> {log}; sleep 2.5"
+            SHORT_OF_MEMORY, "run", "--restartable", "--", "sh", "-c", f"sleep 2.5; echo x >> {log}"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(log.read_text().split()), 4)
+        self.assertEqual(log.read_text().split(), ["x"])
         jobs = self.ended()
         self.assertEqual([job["state"] for job in jobs], ["done"] + ["displaced"] * 3)
         self.assertEqual(len({job["queued_at"] for job in jobs}), 1)
