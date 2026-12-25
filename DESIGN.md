@@ -24,6 +24,7 @@ stateDiagram-v2
     granted --> running: its process starts the command
     running --> done: the command ended
     running --> timed_out: the time limit passed
+    running --> over_memory: the memory limit passed
     waiting --> cancelled: cancel or a signal
     granted --> cancelled: cancel or a signal
     running --> cancelled: cancel
@@ -32,6 +33,7 @@ stateDiagram-v2
     running --> lost: its process died
     done --> [*]
     timed_out --> [*]
+    over_memory --> [*]
     cancelled --> [*]
     lost --> [*]
 ```
@@ -75,6 +77,33 @@ Tests check each of these.
 8. A command starts only after its record is saved, and at most once.
 9. CPUPlumber signals only processes it started or saw descend from one it
    started, matched by pid and start time.
+
+## Judging a failure
+
+A test can fail because the code is wrong or because the machine was too busy.
+While a job runs, its process measures the whole machine and the job's own
+processes over the same moments. `crowding.judge` is a pure function of these
+samples.
+
+1. A moment is short of CPU when less than 10% is idle and programs outside the
+   job use at least 20% of the cores. A job that fills the CPU by itself is not
+   crowded.
+2. A run is crowded when it was short of CPU, or the machine was swapping above
+   `max_swap_out_mb_per_s`, for at least 20% of the time measured.
+3. CPU time of children that ended between two samples is added to the job's own
+   use, as far as the kernel reports it. It is never blamed on others.
+4. When a job fails or passes its time limit, one line says whether the run was
+   crowded. A run too short to measure gets no verdict.
+5. With `--recheck`, a crowded failure is queued once more as `alone`, and that
+   run's exit code is the answer. A job that was cancelled, got a signal or went
+   over its memory limit is not run again.
+
+The verdict is evidence, not proof. A test that passes alone may still be flaky
+for another reason.
+
+With `--memory-limit`, a job whose processes together hold more than the limit
+is ended and becomes `over_memory`. It is checked about once a second, so a
+short spike can pass unseen.
 
 ## Surviving accidents
 
@@ -132,6 +161,7 @@ This tool generalises a private shell queue that ran thousands of jobs.
 
 - Python 3.11, not 3.10: the standard library reads TOML from 3.11 on.
 - No shell: the command is an argument list. Use `sh -c '...'` for a shell.
-- One file per concern: `planner` (decide), `learning` (estimate), `config`,
+- One file per concern: `planner` (decide), `learning` (estimate), `crowding`
+  (judge a failure), `config`,
   `store` (SQLite), `scheduler` (one shared planning step), `machine` (readings),
   `processes` (find and end), `runner` (wait, run, guard), `cli`.

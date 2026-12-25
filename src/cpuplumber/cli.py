@@ -56,6 +56,13 @@ def _parser() -> argparse.ArgumentParser:
         help="hold a resource listed in the config",
     )
     running.add_argument("--alone", action="store_true", help="run with no other cpuplumber job")
+    running.add_argument(
+        "--memory-limit", type=_memory_mb, metavar="SIZE", help="end the job when it holds more"
+    )
+    running.add_argument(
+        "--recheck", action="store_true",
+        help="if it fails while other programs crowd the machine, run it once more alone",
+    )
     running.add_argument("--quiet", action="store_true", help="print nothing but the command's output")
     running.add_argument("command", nargs="+")
     running.set_defaults(action=_run)
@@ -92,6 +99,8 @@ def _run(options: argparse.Namespace) -> int:
         uses=dict(options.use),
         alone=options.alone,
         quiet=options.quiet,
+        memory_limit_mb=options.memory_limit,
+        recheck=options.recheck,
     )
     return run(order, Store(state_dir()), ConfigFile(config_path()))
 

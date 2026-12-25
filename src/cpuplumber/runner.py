@@ -9,11 +9,13 @@ import signal
 import sqlite3
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import NoReturn
 
 from cpuplumber.config import Config, ConfigError, check_uses
+from cpuplumber.crowding import Crowding, Sample, judge
+from cpuplumber.machine import read_counters, reading_between
 from cpuplumber.processes import end_family, family, send_signal, snapshot
 from cpuplumber.scheduler import (
     ConfigFile,
@@ -37,6 +39,7 @@ TIMED_OUT_CODE = 124
 QUEUE_ERROR_CODE = 125
 CANNOT_RUN_CODE = 126
 NOT_FOUND_CODE = 127
+OVER_MEMORY_CODE = 137
 PASSED_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT)
 GO = b"g"
 
@@ -52,6 +55,19 @@ class Order:
     uses: dict[str, int] = field(default_factory=dict)
     alone: bool = False
     quiet: bool = False
+    memory_limit_mb: float | None = None
+    recheck: bool = False
+
+
+@dataclass(frozen=True)
+class Outcome:
+    code: int
+    failed_by_itself: bool = False
+    crowding: Crowding | None = None
+
+    @property
+    def suspect(self) -> bool:
+        return self.failed_by_itself and self.crowding is not None and self.crowding.crowded
 
 
 class Cancelled(Exception):
@@ -92,8 +108,24 @@ def run(order: Order, store: Store, config_file: ConfigFile) -> int:
         print(f"cpuplumber: cannot run {order.command[0]}", file=sys.stderr)
         return CANNOT_RUN_CODE if exists else NOT_FOUND_CODE
     check_uses(order.uses, config_file.current.policy.resources)
-    label = order.label or Path(order.command[0]).name
     signals = Signals()
+    first = _queue_and_run(order, store, config_file, signals)
+    if not (order.recheck and first.suspect):
+        return first.code
+    again = _queue_and_run(replace(order, alone=True), store, config_file, signals)
+    if again.code == 0 and not order.quiet:
+        print(
+            "cpuplumber: passed when run alone: the first failure did not repeat, so suspect "
+            "the busy machine or a flaky test before the code",
+            file=sys.stderr,
+        )
+    return again.code
+
+
+def _queue_and_run(
+    order: Order, store: Store, config_file: ConfigFile, signals: Signals
+) -> Outcome:
+    label = order.label or Path(order.command[0]).name
     now = time.time()
     with store.transaction() as transaction:
         job_id, _lock = transaction.add(
@@ -116,15 +148,15 @@ def run(order: Order, store: Store, config_file: ConfigFile) -> int:
     try:
         needs = waiter.wait_for_grant()
     except Signalled as stopped:
-        return 128 + stopped.number
+        return Outcome(128 + stopped.number)
     except Cancelled:
         waiter.say("cancelled before it started")
-        return QUEUE_ERROR_CODE
+        return Outcome(QUEUE_ERROR_CODE)
     waiter.say(
         f"started: reserved {needs.memory_mb:.0f} MB ({needs.memory_from}) "
         f"and {needs.cpu:.1f} cores"
     )
-    return _Supervisor(waiter, order.command, needs).run()
+    return _Supervisor(waiter, order, needs).run()
 
 
 def command_key(label: str, command: list[str]) -> str:
@@ -234,12 +266,18 @@ class _Waiter:
 
 
 class _Supervisor:
-    def __init__(self, waiter: _Waiter, command: list[str], needs: Needs) -> None:
+    def __init__(self, waiter: _Waiter, order: Order, needs: Needs) -> None:
         self.waiter = waiter
         self.store = waiter.store
         self.job_id = waiter.job_id
-        self.command = command
+        self.command = order.command
+        self.memory_limit_mb = order.memory_limit_mb
+        self.rechecks = order.recheck
         self.needs = needs
+        self.memory_mb = 0.0
+        self.interrupted = False
+        self.samples: list[Sample] = []
+        self.counters = read_counters(time.time())
         self.started = time.monotonic()
         self.leader = 0
         self.guard = 0
@@ -251,13 +289,14 @@ class _Supervisor:
         self.exit_status: int | None = None
         self.state = "done"
 
-    def run(self) -> int:
+    def run(self) -> Outcome:
         guard_pipe = self._launch()
         while self.exit_status is None:
             self._reap()
             if self.exit_status is not None:
                 break
             for number in self.waiter.signals.take():
+                self.interrupted = True
                 self._pass_on(number)
             elapsed = time.monotonic() - self.started
             limit = self.needs.time_limit_s
@@ -269,12 +308,19 @@ class _Supervisor:
                 self.waiter.say("cancelled; ending it")
                 self._stop("cancelled")
                 break
+            if self.memory_limit_mb and self.memory_mb > self.memory_limit_mb:
+                self.waiter.say(
+                    f"holds {self.memory_mb:.0f} MB, over its {self.memory_limit_mb:.0f} MB limit; "
+                    "ending it"
+                )
+                self._stop("over_memory")
+                break
             pause = min(RUNNING_CHECK_EVERY_S, limit - elapsed if limit else RUNNING_CHECK_EVERY_S)
             self.waiter.signals.wait(pause)
         end_family(self.leader, self.known, signal.SIGTERM, self._config().kill_grace_s)
-        code = self._finish()
+        outcome = self._finish()
         self._dismiss_guard(guard_pipe)
-        return code
+        return outcome
 
     def _dismiss_guard(self, guard_pipe: int) -> None:
         try:
@@ -335,6 +381,8 @@ class _Supervisor:
 
     def _check_in(self) -> bool:
         sample_s = min(self._config().sample_s, (time.monotonic() - self.started) / 2 + 0.2)
+        if self.memory_limit_mb:
+            sample_s = min(sample_s, RUNNING_CHECK_EVERY_S)
         changes = {}
         if time.monotonic() - self.sampled_at >= sample_s:
             changes = self._sample()
@@ -353,6 +401,7 @@ class _Supervisor:
         members = family(snapshot(), self.leader, self.known)
         self.known = {process.identity for process in members.values()}
         memory_mb = sum(process.memory_mb for process in members.values())
+        self.memory_mb = memory_mb
         self.peak_mb = max(self.peak_mb, memory_mb)
         used_before = sum(self.cpu_by_process.values())
         for process in members.values():
@@ -360,17 +409,52 @@ class _Supervisor:
         used_s = sum(self.cpu_by_process.values()) - used_before
         cores = used_s / max(0.1, now - self.sampled_at)
         self.sampled_at = now
+        self._watch_the_machine(cores)
         return {
             "used_mb": memory_mb,
             "used_cpu": cores,
             "members": json.dumps(sorted(self.known)),
         }
 
-    def _finish(self) -> int:
+    def _watch_the_machine(self, own_cpu: float) -> None:
+        before, self.counters = self.counters, read_counters(time.time())
+        reading = reading_between(before, self.counters, self._config().sample_s)
+        if reading is None:
+            return
+        self.samples.append(
+            Sample(
+                seconds=self.counters.at - before.at,
+                cores=reading.cores,
+                cpu_idle_pct=reading.cpu_idle_pct,
+                own_cpu=own_cpu,
+                swapping=reading.swap_out_mb_per_s > self._config().policy.max_swap_out_mb_per_s,
+            )
+        )
+
+    def _verdict(self, code: int, crowding: Crowding | None) -> str:
+        if crowding is None:
+            return ""
+        if not crowding.crowded:
+            return f"failed with {code}; {crowding.describe()}, so look at the code first"
+        advice = "" if self.rechecks else "; run it again with --recheck before changing the code"
+        return f"failed with {code} while {crowding.describe()}{advice}"
+
+    def _finish(self) -> Outcome:
         status = self.exit_status or 0
         duration_s = max(0.01, time.monotonic() - self.started)
         cpu_s = max(sum(self.cpu_by_process.values()), self.reaped_cpu_s)
         own_code = 128 - status if status < 0 else status
+        code = {
+            "timed_out": TIMED_OUT_CODE,
+            "over_memory": OVER_MEMORY_CODE,
+            "cancelled": QUEUE_ERROR_CODE,
+        }.get(self.state, own_code)
+        failed_by_itself = (
+            code != 0 and self.state in ("done", "timed_out") and not self.interrupted
+        )
+        unseen_cpu_s = max(0.0, self.reaped_cpu_s - sum(self.cpu_by_process.values()))
+        crowding = judge(self.samples, unseen_cpu_s / duration_s) if failed_by_itself else None
+        verdict = self._verdict(code, crowding)
         try:
             with self.store.transaction() as transaction:
                 transaction.update(
@@ -382,13 +466,16 @@ class _Supervisor:
                     peak_mb=self.peak_mb,
                     average_cpu=cpu_s / duration_s,
                     duration_s=duration_s,
+                    reason=verdict,
                 )
                 transaction.forget_lock(self.job_id)
                 transaction.keep_newest(self._config().history_kept)
                 ask_for_plan(transaction)
         except sqlite3.Error as error:
             self.waiter.say(f"could not save its result: {error}")
-        return {"timed_out": TIMED_OUT_CODE, "cancelled": QUEUE_ERROR_CODE}.get(self.state, own_code)
+        if verdict:
+            self.waiter.say(verdict)
+        return Outcome(code, failed_by_itself, crowding)
 
 
 def _command_process(command: list[str], job_id: int, go_reader: int) -> NoReturn:
