@@ -1,7 +1,7 @@
 # CPUPlumber
 
 [![tests](https://github.com/Wh-tjsxi/CPUPlumber/actions/workflows/tests.yml/badge.svg)](https://github.com/Wh-tjsxi/CPUPlumber/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![macOS | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)
 
@@ -23,8 +23,8 @@ If it keeps your machine usable, a star helps other people running agents find i
 
 ## Demo
 
-A real run ([`bench/demo.sh`](bench/demo.sh), transcript unedited in
-[`bench/results/`](bench/results/demo-transcript-2026-12-22.txt)): three agents
+A real run ([`bench/demo.sh`](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/bench/demo.sh), transcript unedited in
+[`bench/results/`](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/bench/results/demo-transcript-2026-12-22.txt)): three agents
 start a 4-core test job at the same moment. One starts; the others wait, each
 with a reason, and run in turn.
 
@@ -55,7 +55,7 @@ $ cpuplumber history
 Six jobs, each 4 CPU-bound processes, started at the same moment on an Apple M1
 Pro (10 cores, 16 GB, macOS 27.2.1). n = 3 runs each; median, with the range in
 brackets. Method, raw data and one-command rerun:
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+[docs/BENCHMARKS.md](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md).
 
 | | All at once | Through CPUPlumber |
 | --- | --- | --- |
@@ -67,26 +67,25 @@ brackets. Method, raw data and one-command rerun:
 **The trade:** a small task usually runs at full speed and the first agent gets its
 answer twice as soon, but everything together finishes later. CPUPlumber is not a
 speed-up tool: beside a real test suite it was also slower than a plain limit of 4
-jobs ([numbers](docs/BENCHMARKS.md#a-real-test-suite-beside-heavy-jobs-24-december-2026)).
+jobs ([numbers](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#a-real-test-suite-beside-heavy-jobs-24-december-2026)).
 Memory pressure and swapping, which it is built to prevent, were **not** measured
-yet; see [what was not measured](docs/BENCHMARKS.md#not-measured).
+yet; see [what was not measured](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#not-measured).
 
 ## Install
 
 Needs Python 3.11 or newer and nothing else.
 
 ```sh
-pipx install git+https://github.com/Wh-tjsxi/CPUPlumber
+pipx install cpuplumber      # or: uv tool install cpuplumber
 ```
 
 With npm (it still needs Python 3.11 or newer):
 
 ```sh
-npm install -g github:Wh-tjsxi/CPUPlumber
+npm install -g cpuplumber
 ```
 
-Not on PyPI or the npm registry yet. `pip install git+https://github.com/Wh-tjsxi/CPUPlumber` in a
-virtual environment works too.
+The newest code, before a release: `pipx install git+https://github.com/Wh-tjsxi/CPUPlumber`.
 
 ## 60 seconds
 
@@ -127,13 +126,13 @@ It tells the job's own load from everyone else's, so a test suite that fills the
 CPU by itself is not excused. With `--recheck`, a failure on a crowded machine is
 run once more, alone, and that run's exit code is the answer.
 
-In [a check with known answers](docs/BENCHMARKS.md#is-the-verdict-right) the result was
+In [a check with known answers](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#is-the-verdict-right) the result was
 right in 25 of 25 runs, all of them clear-cut cases.
 
 This is evidence, not proof: a test that passes the second time may be flaky for
 another reason. Use `--recheck` only for commands that are safe to run twice. A
 run of about a second or less is too short to judge. The rules are in
-[DESIGN.md](DESIGN.md#judging-a-failure).
+[DESIGN.md](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/DESIGN.md#judging-a-failure).
 
 ## For AI coding agents
 
@@ -173,8 +172,8 @@ the machine was too crowded for the result to be trusted.
 - **One worktree per agent is fine.** All agents of one user share one queue,
   whatever folder they run in.
 
-A short summary for tools that read [llms.txt](llms.txt) is at the repository
-root. [AGENTS.md](AGENTS.md) is for agents working on CPUPlumber itself.
+A short summary for tools that read [llms.txt](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/llms.txt) is at the repository
+root. [AGENTS.md](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/AGENTS.md) is for agents working on CPUPlumber itself.
 
 ## When to use it
 
@@ -215,7 +214,7 @@ features. The rows from Robosled to jobq were read from the opening part of each
 README on 24 December 2026, the other queue tools from their own pages on
 13 December 2026, and make, xargs, nice and cpulimit from their manuals and README
 on 22 December 2026. Only Robosled was run, for the CPU benchmark in
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+[docs/BENCHMARKS.md](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md).
 
 | Tool | What it does | Use it instead when |
 | --- | --- | --- |
@@ -266,7 +265,7 @@ flowchart LR
 - **Scarce things are counted.** List a phone, a licence or a port in the config
   and ask for it with `--use`. `--alone` runs a job with no other CPUPlumber job.
 
-[DESIGN.md](DESIGN.md) has the states, rules and guarantees.
+[DESIGN.md](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/DESIGN.md) has the states, rules and guarantees.
 
 ## Config
 
@@ -381,8 +380,8 @@ measurement of agents using it has been published yet.
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young (0.1). The 113 tests pass on macOS and Linux with Python 3.11 and
-  3.13 in [CI](.github/workflows/tests.yml), but it has mostly run small jobs so
+- It is young (0.2). The 113 tests pass on macOS and Linux with Python 3.11 and
+  3.13 in [CI](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/.github/workflows/tests.yml), but it has mostly run small jobs so
   far, and only the CPU benchmark above has been measured.
 
 Planned: running jobs on other machines over ssh. It was left out to keep the
@@ -390,7 +389,7 @@ first version small.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports with `cpuplumber status
+See [CONTRIBUTING.md](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/CONTRIBUTING.md). Bug reports with `cpuplumber status
 --json` output are the most useful.
 
 If CPUPlumber saved your laptop from five parallel builds, star the repo so
@@ -398,4 +397,4 @@ others running AI coding agents can find it.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/LICENSE)

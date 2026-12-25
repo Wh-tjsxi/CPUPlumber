@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-24)
 
 Renamed from fitqueue to CPUPlumber. The command is now `cpuplumber`.
 
