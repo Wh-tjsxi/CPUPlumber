@@ -59,17 +59,21 @@ brackets. Method, raw data and one-command rerun:
 
 | | All at once | Through CPUPlumber |
 | --- | --- | --- |
-| A small task, time vs its fastest (median) | 1.63x (1.58–2.06) | **1.04x** (1.04–1.09) |
-| First job finished | 12.2 s (12.1–12.2) | **6.0 s** (6.0–6.2) |
-| All six finished | **12.4 s** (12.3–12.4) | 28.9 s (28.9–29.0) |
+| First job finished | 11.5 s (11.5–11.6) | **6.1 s** (5.5–6.2) |
+| All six finished | **11.7 s** (11.6–11.7) | 15.3 s (14.8–15.5) |
+| A small task, time vs its fastest (median) | **1.86x** (1.84–2.04) | 2.48x (1.83–2.48) |
 | Failed jobs | 0 of 18 | 0 of 18 |
 
-**The trade:** a small task usually runs at full speed and the first agent gets its
-answer twice as soon, but everything together finishes later. CPUPlumber is not a
+**The trade:** the first agent gets its answer about twice as soon, but everything
+together finishes later, and small tasks are not faster meanwhile. CPUPlumber is not a
 speed-up tool: beside a real test suite it was also slower than a plain limit of 4
 jobs ([numbers](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#a-real-test-suite-beside-heavy-jobs-24-december-2026)).
-Memory pressure and swapping, which it is built to prevent, were **not** measured
-yet; see [what was not measured](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#not-measured).
+
+**When memory runs out:** six jobs that need 26 GB together, on a Linux machine with
+16 GB. Started at once in a 14 GB box, the kernel killed 3 of 6. Through CPUPlumber
+all 6 finished, also when each job claimed a tenth of its real size and was marked
+`--restartable`
+([two runs](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#when-memory-really-runs-out-25-december-2026)).
 
 ## Install
 
@@ -131,6 +135,13 @@ run once more, alone, and that run's exit code is the answer.
 In [a check with known answers](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#is-the-verdict-right) the result was
 right in 25 of 25 runs, all of them clear-cut cases.
 
+**With real agents:** four Claude Code agents at once each had to fix one bug in a
+small project whose tests have a time limit. In two rounds without CPUPlumber all 8 agents saw a
+false "too slow" failure, and 6 of them rewrote correct code because of it. With the
+hook none did. All 16 fixed the real bug. The price was time: a median of 67 s for each agent
+instead of 27 s
+([details](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#real-claude-code-agents-25-december-2026)).
+
 This is evidence, not proof: a test that passes the second time may be flaky for
 another reason. Use `--recheck` only for commands that are safe to run twice. A
 run of about a second or less is too short to judge. The rules are in
@@ -147,7 +158,8 @@ cpuplumber setup --remove   # takes it out again
 ```
 
 The hook puts `cpuplumber run` in front of common test and build commands, with
-`--recheck` for tests, and gives them the longest time limit, 10 minutes. It
+`--recheck` for tests, and gives them the longest time limit, 10 minutes. It finds them
+after other commands too, as in `ls; npm test`, but queues only the first one in a line. It
 leaves everything else alone and approves nothing: your permission rules are
 applied to the new command. A rule written for `npm test` does not match
 `cpuplumber run --recheck -- npm test`, so check your allow and deny rules.
@@ -203,8 +215,8 @@ root. [AGENTS.md](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/AGENTS.md) is
   jobs only on the computer it is started on.
 - Memory is your only problem: [Robosled](https://github.com/robosled/robosled)
   has measured stopping and restarting jobs on real projects. CPUPlumber does it
-  only for jobs marked `--restartable`, and it was tested only with simulated
-  readings, not on a machine that really ran out.
+  only for jobs marked `--restartable`, and it was measured only with jobs made to
+  fill memory.
 - Your jobs are all about the same size: a plain limit on how many run at once is
   simpler.
 - You need a hard memory or CPU cap, or a sandbox: containers or cgroups.
@@ -262,8 +274,9 @@ flowchart LR
     R --> H
 ```
 
-- **Room is measured.** Nothing starts below 25% free memory, below 25% idle
-  CPU, or while the machine swaps. Load average is not used.
+- **Room is measured.** Nothing starts below 25% free memory, when other programs
+  leave less than 25% of the CPU, or while the machine swaps. Load average is not
+  used. Queued jobs share the CPU: each counts for half its cores. Memory is not shared.
 - **Big jobs get their turn.** A job moves up one level for every 15 minutes it
   waits. A small job may pass a blocked one only when, by past durations, that
   delays nobody ahead of it.
@@ -301,7 +314,7 @@ The first rule whose `match` fits the job's label applies. The label is
 
 | Section | Name | Default | Meaning |
 | --- | --- | --- | --- |
-| `machine` | `cpu_idle_floor_pct` | 25 | Start nothing when less CPU is idle |
+| `machine` | `cpu_idle_floor_pct` | 25 | Start nothing when other programs leave less CPU idle |
 | | `memory_free_floor_pct` | 25 | Start nothing when less memory is free |
 | | `max_swap_out_mb_per_s` | 1.6 | Start nothing above this swap-out rate |
 | | `max_jobs` | 0 | Most jobs at once; 0 is no limit |
@@ -335,8 +348,8 @@ uses 124 for the time limit, 125 for a cancelled job or a queue problem, 126 and
 
 **Does it make my builds faster?** Not by itself. In the [measurement
 above](#measured) the first job finished twice as soon, but all six together
-took longer than starting them at once. What it buys is a usable machine and,
-by design, no overlapping memory spikes.
+took longer than starting them at once. What it buys is fewer failures that are
+not your code's fault, and jobs that wait for memory instead of running out of it.
 
 **Do I need a daemon, root or a service?** No. Each `cpuplumber run` waits for
 its own turn; they coordinate through a SQLite file and kernel file locks in
@@ -356,9 +369,10 @@ a fence. Use containers or cgroups for hard limits.
 CPU, not the container's limits. Give `--memory` and `--cpu` for work handed to
 a container engine.
 
-**Has it been tested with Claude Code or Codex?** The agent snippet is plain
-shell, and its exit codes and waiting behaviour are covered by tests. No
-measurement of agents using it has been published yet.
+**Has it been tested with Claude Code or Codex?** With Claude Code, yes: [real
+agents](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/docs/BENCHMARKS.md#real-claude-code-agents-25-december-2026)
+used the hook, and each time a job was not finished they waited for it instead of
+starting it again. Codex and others have not been tried.
 
 **Windows?** Not supported.
 
@@ -389,9 +403,10 @@ measurement of agents using it has been published yet.
 - In a Linux container it reads the host's memory and CPU, not the container's
   limits.
 - Keep the state folder on a local disk. One queue serves one user.
-- It is young (0.3). The 134 tests pass on macOS and Linux with Python 3.11 and
+- It is young (0.3). The 142 tests pass on macOS and Linux with Python 3.11 and
   3.13 in [CI](https://github.com/Wh-tjsxi/CPUPlumber/blob/main/.github/workflows/tests.yml), but it has mostly run small jobs so
-  far, and only the CPU benchmark above has been measured.
+  far. Beside two real test suites, in Python and Rust, it brought no benefit: they
+  passed however they were started.
 
 Planned: running jobs on other machines over ssh. It was left out to keep the
 first version small.

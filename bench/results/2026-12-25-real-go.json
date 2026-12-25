@@ -1,0 +1,272 @@
+{
+  "setup": {
+    "command": [
+      "./raft.test",
+      "-test.short",
+      "-test.run",
+      "^TestRaft_",
+      "-test.skip",
+      "UserRestore|HasExistingState|PreVoteMixedCluster"
+    ],
+    "heavy": 6,
+    "workers": 4,
+    "work_s": 4.0,
+    "suite_cores": 2,
+    "memory": "1G",
+    "cores": 10,
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.2",
+    "project": "hashicorp/raft dd4346d"
+  },
+  "results": [
+    {
+      "run": 1,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 30.33,
+      "all_done_s": 30.33,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 43.81,
+      "all_done_s": 43.81,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 32.3,
+      "all_done_s": 32.3,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 5 (raft.test) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "recheck",
+      "suite_exit": 2,
+      "suite_answer_s": 26.66,
+      "all_done_s": 44.87,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 2 (raft.test) waits: needs 1024 MB, room for 0 MB",
+        "cpuplumber: job 2 (raft.test) started: reserved 1024 MB (--memory) and 2.0 cores",
+        "cpuplumber: job 2 (raft.test) failed with 2; no other program crowded the machine during the run, so look at the code first"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "limit:2",
+      "suite_exit": 1,
+      "suite_answer_s": 44.59,
+      "all_done_s": 44.59,
+      "failed_tests": [
+        "--- FAIL: TestRaft_ProtocolVersion_Upgrade_1_2 (5.39s)",
+        "FAIL"
+      ],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "cpuplumber",
+      "suite_exit": 1,
+      "suite_answer_s": 38.22,
+      "all_done_s": 38.22,
+      "failed_tests": [
+        "--- FAIL: TestRaft_FollowerRemovalNoElection (2.00s)",
+        "FAIL"
+      ],
+      "said": [
+        "cpuplumber: job 5 (raft.test) waits: needs 2.0 cores, room for 1.4",
+        "cpuplumber: job 5 (raft.test) started: reserved 1024 MB (--memory) and 2.0 cores",
+        "cpuplumber: job 5 (raft.test) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "recheck",
+      "suite_exit": 1,
+      "suite_answer_s": 51.31,
+      "all_done_s": 51.31,
+      "failed_tests": [
+        "--- FAIL: TestRaft_FollowerRemovalNoElection (1.98s)",
+        "--- FAIL: TestRaft_ProtocolVersion_Upgrade_2_3 (5.28s)",
+        "FAIL"
+      ],
+      "said": [
+        "cpuplumber: job 7 (raft.test) waits: needs 1024 MB, room for 82 MB",
+        "cpuplumber: job 7 (raft.test) started: reserved 1024 MB (--memory) and 2.0 cores",
+        "cpuplumber: job 7 (raft.test) failed with 1; no other program crowded the machine during the run, so look at the code first"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "direct",
+      "suite_exit": 0,
+      "suite_answer_s": 29.52,
+      "all_done_s": 29.52,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 31.45,
+      "all_done_s": 54.53,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 1 (raft.test) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "recheck",
+      "suite_exit": 0,
+      "suite_answer_s": 31.33,
+      "all_done_s": 31.33,
+      "failed_tests": [],
+      "said": [
+        "cpuplumber: job 6 (raft.test) started: reserved 1024 MB (--memory) and 2.0 cores"
+      ],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "direct",
+      "suite_exit": 1,
+      "suite_answer_s": 34.54,
+      "all_done_s": 34.54,
+      "failed_tests": [
+        "--- FAIL: TestRaft_ProtocolVersion_Upgrade_1_2 (5.40s)",
+        "FAIL"
+      ],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 3,
+      "way": "limit:2",
+      "suite_exit": 0,
+      "suite_answer_s": 28.71,
+      "all_done_s": 28.71,
+      "failed_tests": [],
+      "said": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "alone": [
+    "run 1: TestRaft_ProtocolVersion_Upgrade_1_2",
+    "run 2: TestRaft_ProtocolVersion_Upgrade_1_2",
+    "run 3: passed",
+    "run 4: passed",
+    "run 5: passed",
+    "run 6: passed",
+    "run 7: passed",
+    "run 8: passed",
+    "run 9: passed",
+    "run 10: passed",
+    "run 11: passed",
+    "run 12: TestRaft_FollowerRemovalNoElection"
+  ]
+}

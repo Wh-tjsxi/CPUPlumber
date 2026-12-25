@@ -12,7 +12,17 @@ LONGEST_TOOL_WAIT_MS = 600_000
 TICKET = "--ticket --wait-for 9m "
 MORE_FOLLOWS = re.compile(r"&&|\|\||;|\n|(?<![<>&])&(?![>&\d])")
 MAY_HIDE_UNFINISHED = re.compile(r">(?!&1)[^|]*\||\|(?!\s*(?:tail|head|tee|cat)\b)")
-BEFORE = r"""(?P<before>\s*(?:cd\s+(?:"[^"$`]*"|'[^']*'|[^\s;&|<>$`"']+)\s*&&\s*)?(?:[A-Za-z_]\w*=[^\s;&|<>$`"']*\s+)*)"""
+TEXT_BLOCK = (
+    r"<<-?[ \t]*(?P<quote>['\"]?)(?P<tag>\w+)(?P=quote)[ \t]*(?:>>?[ \t]*[\w./~-]+[ \t]*)?\n"
+    r"(?:[^\n]*\n)*?\t*(?P=tag)(?=\n)"
+)
+PIECE = (
+    r"(?:[^;&|<>()`'\"\\#$\n]|\\[^\n]|\$\w|'[^']*'|\"(?:[^\"$`\\]|\\.|\$\w)*\"|\|(?![|&])"
+    rf"|>&\d|>>?[ \t]*(?=[\w./~-])|{TEXT_BLOCK})"
+)
+EARLIER = rf"(?:{PIECE}*+(?:&&|\|\||;|\n))"
+VARIABLES = r"""(?:[A-Za-z_]\w*=[^\s;&|<>$`"']*\s+)*"""
+BEFORE = rf"(?P<before>{EARLIER}*?\s*{VARIABLES})"
 LAUNCHER = r"(?:(?:npx|bunx|pnpm\s+exec|yarn\s+exec|uv\s+run|poetry\s+run)\s+)?"
 TESTS = (
     r"(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test",
@@ -46,13 +56,18 @@ HEAVY_BUILD = _heavy(BUILDS)
 def queued(command: str, may_use_ticket: bool = False) -> str | None:
     if "cpuplumber" in command or NEVER_ENDS.search(command):
         return None
-    for pattern, options in ((HEAVY_TEST, "--recheck "), (HEAVY_BUILD, "")):
-        if match := pattern.match(command):
-            heavy = match["heavy"].strip()
-            hidden = MORE_FOLLOWS.search(heavy) or MAY_HIDE_UNFINISHED.search(heavy)
-            ticket = TICKET if may_use_ticket and not hidden else ""
-            return f"{match['before']}cpuplumber run {ticket}{options}-- {match['heavy']}"
-    return None
+    found = [
+        (match, options)
+        for pattern, options in ((HEAVY_TEST, "--recheck "), (HEAVY_BUILD, ""))
+        if (match := pattern.match(command))
+    ]
+    if not found:
+        return None
+    match, options = min(found, key=lambda one: one[0].start("heavy"))
+    heavy = match["heavy"].strip()
+    hidden = MORE_FOLLOWS.search(heavy) or MAY_HIDE_UNFINISHED.search(heavy)
+    ticket = TICKET if may_use_ticket and not hidden else ""
+    return f"{match['before']}cpuplumber run {ticket}{options}-- {match['heavy']}"
 
 
 def answer(call: dict[str, Any]) -> dict[str, Any] | None:

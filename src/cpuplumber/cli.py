@@ -245,6 +245,8 @@ def _progress(ticket: tickets.Ticket) -> str:
         return "between two runs"
     if job["state"] == "running":
         return f"running for {_span(time.time() - job['started_at'])}"
+    if job["state"] == "granted":
+        return "about to start"
     return f"waiting for {_span(time.time() - job['queued_at'])}: {job['reason']}"
 
 

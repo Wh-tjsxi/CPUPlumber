@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+Queued jobs now share the CPU: each counts for half the cores it reserves or uses,
+so more of them run together. Other programs still count in full, and memory is
+never shared. Six heavy jobs finished in 15.3 s instead of 28.9 s, but a small task no
+longer keeps its full speed meanwhile. To start fewer jobs at once, raise
+`cpu_idle_floor_pct` or set `max_jobs`.
+
+The Claude Code hook now finds a test or build command after other commands, as in
+`ls; npm test`. Real agents often write that, and 0.3.0 did not queue it.
+
+A job that may start but has not yet is shown as "about to start".
+
+Added `bench/agents.py` (real Claude Code agents), `bench/memory.py` (a machine that
+really runs out of memory, also in CI) and results for Python, Rust and Go projects.
+
 ## 0.3.0 (2026-12-25)
 
 Added `run --ticket` and `wait`. The job goes on when an agent's tool cuts the

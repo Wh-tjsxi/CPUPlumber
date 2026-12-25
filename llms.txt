@@ -24,7 +24,7 @@ When a command fails, cpuplumber's last line says whether other programs crowded
 
 Exit codes: the command's own; 124 time limit; 125 cancelled or queue problem; 126/127 cannot run or not found; 137 over `--memory-limit`. Waiting counts toward the calling agent's tool timeout, so run long jobs in the background or with a long timeout. State lives in `~/.local/state/cpuplumber`; sandboxed agents need write access there.
 
-Measured (Apple M1 Pro, macOS, n=3, 2026-12-24): with six 4-process CPU jobs started at once, a small task took 1.04x its fastest time through CPUPlumber vs 1.63x without (median); all six finished in 28.9 s vs 12.4 s. Beside a real test suite it was slower than a plain limit of 4 jobs. Memory pressure was not measured.
+Measured (Apple M1 Pro, macOS, n=3, 2026-12-25): with six 4-process CPU jobs started at once, the first finished in 6.1 s through CPUPlumber vs 11.5 s without (median); all six in 15.3 s vs 11.7 s. Beside a real test suite it was slower than a plain limit of 4 jobs. Memory running out (Linux, 16 GB, six jobs needing 26 GB, 2026-12-25): all 6 finished through CPUPlumber; started at once in a 14 GB box, the kernel killed 3 of 6. Real Claude Code agents (8 with the hook, 8 without): a crowded machine misled 6 of 8 into rewriting correct code without it, 0 of 8 with it, and they took longer (median 67 s vs 27 s).
 
 ## Docs
 
