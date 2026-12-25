@@ -24,6 +24,8 @@ stateDiagram-v2
     granted --> running: its process starts the command
     running --> done: the command ended
     running --> timed_out: the time limit passed
+    running --> over_memory: the memory limit passed
+    running --> displaced: memory ran out
     waiting --> cancelled: cancel or a signal
     granted --> cancelled: cancel or a signal
     running --> cancelled: cancel
@@ -32,6 +34,8 @@ stateDiagram-v2
     running --> lost: its process died
     done --> [*]
     timed_out --> [*]
+    over_memory --> [*]
+    displaced --> [*]
     cancelled --> [*]
     lost --> [*]
 ```
@@ -47,6 +51,9 @@ then `done` with the command's own exit code.
    level for each `aging_s` it has waited, down to 0.
 2. Work out the room: measured free memory and idle CPU above the floors,
    minus what running jobs reserved and do not use yet.
+   A reading covers a stretch of time, so each CPUPlumber job counts in it only
+   for the part it was running. The CPU of a job that has ended since is given
+   back: it is free now, and it was never another program's.
 3. Take each job in order. Find the earliest moment it fits for its whole
    expected duration, given when running jobs should end and what earlier jobs
    in the order have been promised.
@@ -72,9 +79,51 @@ Tests check each of these.
    Once a job has waited `aging_s`, a later job may start only if it fits beside
    it for good, so wrong time estimates cannot starve it.
 7. The same input gives the same plan, in whatever order the queue is listed.
-8. A command starts only after its record is saved, and at most once.
+8. A command starts only after its record is saved, and at most once for each
+   record. Only `--recheck` and `--restartable` make a second record.
 9. CPUPlumber signals only processes it started or saw descend from one it
    started, matched by pid and start time.
+
+## Judging a failure
+
+A test can fail because the code is wrong or because the machine was too busy.
+While a job runs, its process measures the whole machine and the job's own
+processes over the same moments. `crowding.judge` is a pure function of these
+samples.
+
+1. A moment is short of CPU when less than 10% is idle and programs outside the
+   job use at least 20% of the cores. A job that fills the CPU by itself is not
+   crowded.
+2. A run is crowded when it was short of CPU, or the machine was swapping above
+   `max_swap_out_mb_per_s`, for at least 20% of the time measured.
+3. CPU time of children that ended between two samples is added to the job's own
+   use, as far as the kernel reports it. It is never blamed on others.
+4. When a job fails or passes its time limit, one line says whether the run was
+   crowded. A run too short to measure gets no verdict.
+5. With `--recheck`, a crowded failure is queued once more as `alone`, and that
+   run's exit code is the answer. A job that was cancelled, got a signal or went
+   over its memory limit is not run again.
+
+The verdict is evidence, not proof. A test that passes alone may still be flaky
+for another reason.
+
+With `--memory-limit`, a job whose processes together hold more than the limit
+is ended and becomes `over_memory`. It is checked about once a second, so a
+short spike can pass unseen.
+
+## When memory runs out anyway
+
+Room is measured before a start, but a job may grow later. `planner.job_to_stop`
+is a pure function that picks a job to stop.
+
+1. It acts only when free memory is below half of `memory_free_floor_pct` and the
+   machine swaps out faster than `max_swap_out_mb_per_s`.
+2. It picks the newest running job that was started with `--restartable`. It
+   never picks the only running job.
+3. After a stop, the next one needs a reading that began after it.
+4. The stopped job becomes `displaced`. The same command is queued again as a new
+   job with the old queueing time, so it keeps its place.
+5. After 3 restarts a command is no longer restartable, so it can finish.
 
 ## Surviving accidents
 
@@ -132,6 +181,7 @@ This tool generalises a private shell queue that ran thousands of jobs.
 
 - Python 3.11, not 3.10: the standard library reads TOML from 3.11 on.
 - No shell: the command is an argument list. Use `sh -c '...'` for a shell.
-- One file per concern: `planner` (decide), `learning` (estimate), `config`,
+- One file per concern: `planner` (decide), `learning` (estimate), `crowding`
+  (judge a failure), `config`,
   `store` (SQLite), `scheduler` (one shared planning step), `machine` (readings),
   `processes` (find and end), `runner` (wait, run, guard), `cli`.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-24)
 
 Renamed from fitqueue to CPUPlumber. The command is now `cpuplumber`.
 
@@ -9,6 +9,18 @@ demo script (`bench/demo.sh`), `llms.txt` and `AGENTS.md`.
 
 Added an npm package. It holds the same Python code and needs Python 3.11 or
 newer.
+
+When a job fails, CPUPlumber now says whether other programs crowded the machine
+during the run. `--recheck` runs such a failure once more, alone.
+
+Added `--restartable`: when memory runs out, the newest such job is stopped and
+queued again in its old place.
+
+Added `--memory-limit`, and `cpuplumber setup` for a Claude Code hook that queues
+heavy commands.
+
+Fixed: the CPU of a job that had just ended was counted as other programs' load,
+so the next jobs started late.
 
 ## 0.1.0 (2026-12-13)
 

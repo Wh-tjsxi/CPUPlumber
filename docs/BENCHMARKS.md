@@ -4,9 +4,9 @@ One question: when six AI coding agents each start a 4-process test suite at
 the same moment on one laptop, what changes if every suite goes through
 `cpuplumber run`?
 
-Short answer, from the run below: **the computer stays responsive and the first
-result comes back twice as soon, but all six finish later.** On pure CPU work
-CPUPlumber trades total time for responsiveness. It is not a speed-up tool.
+Short answer, from the run below: **a small task usually runs at full speed and the
+first result comes back twice as soon, but all six finish later.** CPUPlumber is
+not a speed-up tool.
 
 ## Rerun it
 
@@ -32,44 +32,99 @@ started. Add `--out results.json` to keep the raw numbers.
 - **cpuplumber:** every job is `cpuplumber run --cpu 4 --memory 300M -- <job>`,
   with default settings and an empty state folder.
 - **Probe:** every 0.2 s the benchmark does a small fixed task that takes
-  4.85 ms on an idle machine, like a keystroke in an editor or a quick `git
-  status`. *Slowdown* is its time divided by the idle time: 1.0x means no
-  slower than idle.
+  about 4.8 ms at its fastest. *Slowdown* is its time divided by the fastest of 20
+  probes run back to back before the test. That is full speed, not the speed on an
+  idle Mac, which is slower (see the results).
 - **Order:** direct and cpuplumber alternate (D C, C D, D C), and each run waits
   for the machine to calm down (60% idle, at most 20 s) first.
 
-## Results, 22 December 2026
+## Results, 24 December 2026
 
 Machine: Apple M1 Pro (8 performance + 2 efficiency cores, 10 in all), 16 GB,
-macOS 27.2.1, Python 3.13.2. Other apps were open; CPU was 67–84% idle before
+macOS 27.2.1, Python 3.13.2. Other apps were open; CPU was 74–84% idle before
 each run. Raw numbers:
-[`bench/results/2026-12-22-apple-m1-pro.json`](../bench/results/2026-12-22-apple-m1-pro.json).
+[`2026-12-24-apple-m1-pro.json`](../bench/results/2026-12-24-apple-m1-pro.json), and
+the [run of 22 December](../bench/results/2026-12-22-apple-m1-pro.json) with older code.
 
 n = 3 runs each. Median, with the lowest and highest run in brackets.
 
 | Measure | direct (all at once) | cpuplumber | Better |
 | --- | --- | --- | --- |
-| Probe slowdown, median | 1.68x (1.56–2.08) | **1.05x** (1.04–1.05) | cpuplumber |
-| Probe slowdown, 95th percentile | 3.08x (2.86–3.11) | **1.98x** (1.32–2.36) | cpuplumber |
-| Probe slowdown, worst single probe | **3.89x** (3.37–4.20) | 5.59x (3.67–7.78) | direct |
-| First job finished, s | 12.6 (12.0–13.2) | **6.2** (5.9–6.2) | cpuplumber |
-| Mean job finish time, s | **12.6** (12.2–13.4) | 17.7 (17.5–17.9) | direct |
-| All six finished (wall time), s | **12.6** (12.4–13.4) | 29.3 (28.8–29.5) | direct |
+| Probe slowdown, median | 1.63x (1.58–2.06) | **1.04x** (1.04–1.09) | cpuplumber |
+| Probe slowdown, 95th percentile | 2.79x (2.67–3.69) | 3.69x (3.39–4.48) | not a fair measure |
+| Probe slowdown, worst single probe | 3.70x (3.62–4.84) | 5.44x (5.00–5.65) | not a fair measure |
+| First job finished, s | 12.2 (12.1–12.2) | **6.0** (6.0–6.2) | cpuplumber |
+| Mean job finish time, s | **12.3** (12.2–12.4) | 17.5 (17.5–17.5) | direct |
+| All six finished (wall time), s | **12.4** (12.3–12.4) | 28.9 (28.9–29.0) | direct |
 | Failed jobs | 0 of 18 | 0 of 18 | same |
+
+**The slow probes do not measure crowding.** The probe is compared with its fastest
+time, and on an idle Mac with no jobs at all it took 4.8 to 4.9 times that at the
+median ([check](../bench/results/2026-12-24-probe-check.txt)). We suspect power
+saving, but did not verify it. An earlier version of this page counted the 95th
+percentile as a win for CPUPlumber. That was wrong.
 
 ## What this means
 
-- **Responsiveness.** With everything at once, 24 busy processes share 10 cores
-  and a small interactive task takes 1.68 times as long, at the median. Through
-  CPUPlumber it takes 1.05 times as long. The worst single probe was worse
-  through CPUPlumber in this run; we have not found out why.
+- **Speed of a small task.** With everything at once, 24 busy processes share 10
+  cores and the probe takes 1.63 times its fastest time, at the median. Through
+  CPUPlumber it takes 1.04 times. How the computer feels to use was not measured.
 - **Order.** CPUPlumber ran the jobs one after another: one 4-core job leaves
   about 60% of the CPU idle, and the next 4-core job would take it under the
   default 25% idle floor. So the first agent got its result in about 6 s
   instead of about 13 s, and the last one waited.
 - **Total time.** Pure CPU work loses little from being shared, so running it
-  all at once finished sooner here. Lowering `cpu_idle_floor_pct` or asking for
-  fewer cores would let more run together; that was not measured.
+  all at once finished sooner here. Asking for fewer cores should let more
+  run together; that was not measured.
+
+## A real test suite beside heavy jobs, 24 December 2026
+
+[`bench/false_failures.py`](../bench/false_failures.py) starts Vue's `unit` tests
+(commit `cb2be66`, 3,881 tests that pass, Node 24.24.0, 4 workers) next to heavy
+jobs, and compares ways to start them. Same machine as above. n = 3 runs each;
+median seconds until everything had finished.
+
+| Heavy jobs | All at once | Limit of 2 | Limit of 4 | CPUPlumber | Robosled 1.0.4 |
+| --- | --- | --- | --- | --- | --- |
+| 14 jobs of 1 core | **14.2** | 35.0 | 18.6 | 29.1 | 24.5 |
+| 6 jobs of 4 cores | 18.7 | 18.9 | **17.2** | 38.1 | 20.1 |
+| 4 jobs of 8 cores | 24.0 | **22.3** | 22.5 | 31.3 | 24.6 |
+| Vue runs with a false failure | 1 of 9 | 0 of 9 | 0 of 9 | 0 of 9 | 0 of 9 |
+
+- **CPUPlumber was slower than a plain limit of 4 in every row.** The 25% idle floor
+  is not the main reason. With `cpu_idle_floor_pct = 5` (n = 2 each) the small jobs
+  finished in 25.4 s instead of 31.3 s, but medium (38.8 s against 38.5 s) and large
+  jobs (30.9 s against 31.1 s) did not change.
+- **False failures were too rare here to rank the tools.** The one failure was a
+  test that expects work to take under 30 ms.
+- A limit of 2 was among the fastest for big jobs and the slowest for small ones.
+  A limit of 4 did well in all three.
+- Robosled was given the same 1 GB per job as CPUPlumber. It gates memory, not
+  CPU, and these jobs use little memory, so this is not the case it is built for.
+
+Raw numbers: `bench/results/2026-12-24-false-failures-*.json` and
+`bench/results/2026-12-24-idle-floor-*.json`.
+
+```sh
+python3 bench/false_failures.py --folder PROJECT --heavy 6 --workers 4 -- TEST COMMAND
+```
+
+## Is the verdict right?
+
+[`bench/verdicts.py`](../bench/verdicts.py) runs small checks whose right answer is
+known through `cpuplumber run --recheck`. n = 5 each, same machine.
+
+| Case | Right | Run twice |
+| --- | --- | --- |
+| Good check, calm machine | 5 of 5 | 0 |
+| Good check with a time limit, crowded machine | 5 of 5 | 5 |
+| Broken check, calm machine | 5 of 5 | 0 |
+| Broken check, crowded machine | 5 of 5 | 5 |
+| Broken check that fills the CPU by itself | 5 of 5 | 0 |
+
+These cases are clear-cut: the crowd was 30 busy processes on 10 cores. Half-crowded
+machines, where the verdict is harder, were not measured. Raw data:
+[`2026-12-24-verdicts.json`](../bench/results/2026-12-24-verdicts.json).
 
 ## Not measured
 
@@ -78,15 +133,17 @@ n = 3 runs each. Median, with the lowest and highest run in brackets.
   already using 13.7 GB of swap, and pushing it further would have made it hard
   to use. A test with jobs that allocate real memory, on a machine set aside for
   it, is the next benchmark to add.
-- **Real builds and test suites** (cargo, webpack, pytest). The jobs here are
+- **Real builds, and test suites other than Vue's.** The heavy jobs here are
   synthetic CPU loops.
+- **Stopping `--restartable` jobs under real memory pressure.** Only simulated
+  readings were used.
 - **Linux.** Only macOS was measured. The test suite runs on Linux and macOS in
   [CI](../.github/workflows/tests.yml), but no timing was taken on Linux.
 - **Other settings**, more or fewer jobs, other machines.
 
 ## Correctness checks
 
-Speed aside, behaviour is checked by 70 tests (`python3 -m unittest discover -s
+Speed aside, behaviour is checked by 113 tests (`python3 -m unittest discover -s
 tests`, about a minute), run on every push on Ubuntu and macOS with Python 3.11
 and 3.13. They cover the planner's invariants in [DESIGN.md](../DESIGN.md):
 nothing starts below a floor, named resources are never over-used, `--alone`

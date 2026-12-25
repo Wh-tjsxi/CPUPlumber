@@ -1,0 +1,104 @@
+{
+  "setup": {
+    "command": [
+      "./node_modules/.bin/vitest",
+      "run",
+      "--project",
+      "unit",
+      "--maxWorkers=4",
+      "--reporter=dot"
+    ],
+    "heavy": 6,
+    "workers": 4,
+    "work_s": 4.0,
+    "suite_cores": 4,
+    "memory": "1G",
+    "cores": 10,
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.2"
+  },
+  "results": [
+    {
+      "run": 1,
+      "way": "alone",
+      "suite_exit": 0,
+      "suite_answer_s": 9.05,
+      "all_done_s": 9.05,
+      "failed_tests": [],
+      "heavy_exits": []
+    },
+    {
+      "run": 1,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 25.04,
+      "all_done_s": 39.04,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 1,
+      "way": "cpuplumber:5",
+      "suite_exit": 0,
+      "suite_answer_s": 16.11,
+      "all_done_s": 39.03,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "cpuplumber",
+      "suite_exit": 0,
+      "suite_answer_s": 33.4,
+      "all_done_s": 38.0,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "cpuplumber:5",
+      "suite_exit": 0,
+      "suite_answer_s": 38.49,
+      "all_done_s": 38.49,
+      "failed_tests": [],
+      "heavy_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "run": 2,
+      "way": "alone",
+      "suite_exit": 0,
+      "suite_answer_s": 9.5,
+      "all_done_s": 9.5,
+      "failed_tests": [],
+      "heavy_exits": []
+    }
+  ]
+}

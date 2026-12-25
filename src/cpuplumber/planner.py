@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_left
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from statistics import median_low
 
 MEMORY = "memory"
@@ -21,6 +21,20 @@ class Reading:
     swap_out_mb_per_s: float
     memory_total_mb: float
     cores: int
+    since: float | None = None
+
+    def share_seen(self, started_at: float, ended_at: float = math.inf) -> float:
+        if self.since is None or self.since >= self.at:
+            return 0.0 if started_at >= self.at else 1.0
+        seen_s = min(ended_at, self.at) - max(started_at, self.since)
+        return max(0.0, seen_s) / (self.at - self.since)
+
+
+@dataclass(frozen=True)
+class Ended:
+    started_at: float
+    ended_at: float
+    cpu: float
 
 
 @dataclass(frozen=True)
@@ -92,6 +106,20 @@ def effective_priority(request: Request, now: float, aging_s: float) -> int:
     return max(0, request.priority - levels_gained)
 
 
+def without_ended(readings: list[Reading], ended: list[Ended]) -> list[Reading]:
+    return [_give_back(reading, ended) for reading in readings]
+
+
+def _give_back(reading: Reading, ended: list[Ended]) -> Reading:
+    if reading.since is None:
+        return reading
+    cores = sum(job.cpu * reading.share_seen(job.started_at, job.ended_at) for job in ended)
+    if cores <= 0:
+        return reading
+    idle = min(100.0, reading.cpu_idle_pct + 100 * cores / reading.cores)
+    return replace(reading, cpu_idle_pct=idle)
+
+
 def smoothed(readings: list[Reading], now: float, fresh_s: float) -> Reading | None:
     recent = sorted((r for r in readings if abs(now - r.at) <= fresh_s), key=lambda r: r.at)
     if not recent:
@@ -107,6 +135,7 @@ def smoothed(readings: list[Reading], now: float, fresh_s: float) -> Reading | N
         swap_out_mb_per_s=latest.swap_out_mb_per_s,
         memory_total_mb=latest.memory_total_mb,
         cores=latest.cores,
+        since=latest.since,
     )
 
 
@@ -115,6 +144,26 @@ def under_memory_pressure(reading: Reading, policy: Policy) -> bool:
         reading.memory_free_pct < policy.memory_free_floor_pct
         or reading.swap_out_mb_per_s > policy.max_swap_out_mb_per_s
     )
+
+
+def job_to_stop(
+    running: list[Running],
+    restartable: set[int],
+    reading: Reading | None,
+    stopped_at: float,
+    policy: Policy,
+) -> int | None:
+    if reading is None or len(running) < 2:
+        return None
+    began = reading.at if reading.since is None else reading.since
+    danger = (
+        reading.memory_free_pct < policy.memory_free_floor_pct / 2
+        and reading.swap_out_mb_per_s > policy.max_swap_out_mb_per_s
+    )
+    if not danger or began < stopped_at:
+        return None
+    candidates = [job for job in running if job.id in restartable]
+    return max(candidates, key=lambda job: (job.started_at, job.id)).id if candidates else None
 
 
 def blocked_machine_reason(reading: Reading | None, policy: Policy) -> str | None:
@@ -265,7 +314,7 @@ class _Timeline:
         for job, slot in zip(running, self.active):
             unseen = job.started_at >= reading.at
             memory_used = 0.0 if unseen else job.memory_used_mb or 0.0
-            cpu_used = 0.0 if unseen else job.cpu_used or 0.0
+            cpu_used = (job.cpu_used or 0.0) * reading.share_seen(job.started_at)
             memory_above_floor -= max(0.0, slot.demand[MEMORY] - memory_used)
             cpu_above_floor -= max(0.0, slot.demand[CPU] - cpu_used)
         room = {

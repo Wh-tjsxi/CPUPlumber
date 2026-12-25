@@ -4,20 +4,25 @@
 
 When an agent should use it: before running a heavy command (full build, full test suite, type check, bundler) on a machine where other agents or terminals may run heavy commands too. Do not use it for quick commands, on Windows, or as a hard memory/CPU limit.
 
-Install: `pipx install git+https://github.com/Wh-tjsxi/CPUPlumber` or
-`npm install -g github:Wh-tjsxi/CPUPlumber` (not on PyPI or the npm registry yet).
+Install: `pipx install cpuplumber` or `npm install -g cpuplumber` (both need Python 3.11+).
 
 Core commands:
 
 - `cpuplumber run -- <command>`: wait for room, run, return the command's exit code
 - `cpuplumber run --cpu 4 --memory 6G --priority 1 --time-limit 30m -- <command>`: state needs, urgency (0 first, 9 last), and a time limit
+- `cpuplumber run --recheck -- <test command>`: if it fails while other programs crowd the machine, run it once more alone and return that result
+- `cpuplumber run --memory-limit 8G -- <command>`: end the job when it holds more
+- `cpuplumber run --restartable -- <command>`: may be stopped and queued again when memory runs out
+- `cpuplumber setup [--apply|--remove]`: Claude Code hook that queues common test and build commands
 - `cpuplumber status [--json]`: machine reading, running and waiting jobs, and why each waits
 - `cpuplumber history [--json]`: past jobs with wait, duration, peak memory and CPU
 - `cpuplumber cancel <id>`: remove a waiting job or end a running one
 
-Exit codes: the command's own; 124 time limit; 125 cancelled or queue problem; 126/127 cannot run or not found. Waiting counts toward the calling agent's tool timeout, so run long jobs in the background or with a long timeout. State lives in `~/.local/state/cpuplumber`; sandboxed agents need write access there.
+When a command fails, cpuplumber's last line says whether other programs crowded the machine during the run. Read it before changing code.
 
-Measured (Apple M1 Pro, macOS, n=3, 2026-12-22): with six 4-process CPU jobs started at once, a small interactive task ran at 1.05x idle time through CPUPlumber vs 1.68x without; all six finished in 29.3 s vs 12.6 s. Memory pressure was not measured.
+Exit codes: the command's own; 124 time limit; 125 cancelled or queue problem; 126/127 cannot run or not found; 137 over `--memory-limit`. Waiting counts toward the calling agent's tool timeout, so run long jobs in the background or with a long timeout. State lives in `~/.local/state/cpuplumber`; sandboxed agents need write access there.
+
+Measured (Apple M1 Pro, macOS, n=3, 2026-12-24): with six 4-process CPU jobs started at once, a small task took 1.04x its fastest time through CPUPlumber vs 1.63x without (median); all six finished in 28.9 s vs 12.4 s. Beside a real test suite it was slower than a plain limit of 4 jobs. Memory pressure was not measured.
 
 ## Docs
 

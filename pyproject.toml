@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cpuplumber"
-version = "0.1.0"
+version = "0.2.0"
 description = "Keeps parallel builds, tests and AI coding agents from clogging one computer: a job queue that starts commands only when CPU and memory have measured room."
 readme = "README.md"
 requires-python = ">=3.11"

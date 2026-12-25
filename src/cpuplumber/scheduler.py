@@ -92,7 +92,7 @@ def observe(transaction: Transaction, config: Config, now: float) -> planner.Rea
     fresh_s = config.policy.reading_fresh_s
     before = transaction.counters()
     readings = transaction.readings()
-    current = planner.smoothed(readings, now, fresh_s)
+    current = _current(transaction, readings, now, fresh_s)
     wait = config.sample_s if current else min(FIRST_SAMPLE_S, config.sample_s)
     if before and 0 <= now - before.at < wait:
         return current
@@ -104,7 +104,15 @@ def observe(transaction: Transaction, config: Config, now: float) -> planner.Rea
     transaction.save_reading(reading)
     if planner.under_memory_pressure(reading, config.policy):
         transaction.mark_pressure(now)
-    return planner.smoothed([*readings, reading], now, fresh_s)
+    return _current(transaction, [*readings, reading], now, fresh_s)
+
+
+def _current(
+    transaction: Transaction, readings: list[planner.Reading], now: float, fresh_s: float
+) -> planner.Reading | None:
+    starts = [reading.since for reading in readings if reading.since is not None]
+    ended = transaction.ended_since(min(starts)) if starts else []
+    return planner.smoothed(planner.without_ended(readings, ended), now, fresh_s)
 
 
 def advance(store: Store, config: Config, at_once: bool = False) -> None:
@@ -122,6 +130,26 @@ def advance(store: Store, config: Config, at_once: bool = False) -> None:
 
 def ask_for_plan(transaction: Transaction) -> None:
     transaction.share("planned_at", 0.0)
+
+
+def must_give_way(
+    transaction: Transaction, config: Config, reading: planner.Reading | None, job_id: int, now: float
+) -> bool:
+    restartable = set(transaction.shared("restartable") or [])
+    if job_id not in restartable:
+        return False
+    running = [_running(job) for job in transaction.jobs("running")]
+    stopped_at = transaction.shared("displaced_at") or 0.0
+    if planner.job_to_stop(running, restartable, reading, stopped_at, config.policy) != job_id:
+        return False
+    transaction.share("displaced_at", now)
+    return True
+
+
+def mark_restartable(transaction: Transaction, job_id: int) -> None:
+    live = {job["id"] for job in transaction.jobs(*LIVE_STATES)}
+    marked = live.intersection(transaction.shared("restartable") or [])
+    transaction.share("restartable", sorted(marked | {job_id}))
 
 
 def drop_dead_jobs(transaction: Transaction, now: float) -> None:
